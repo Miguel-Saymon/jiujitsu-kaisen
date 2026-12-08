@@ -2,7 +2,7 @@
   "id": "jiujitsu-kaisen",
   "title": "Jiujitsu Kaisen",
   "description": "Sistema privado para uso entre amigos.",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "compatibility": {
     "minimum": "13",
     "verified": "13"
