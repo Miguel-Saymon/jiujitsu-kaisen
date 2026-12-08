@@ -3,6 +3,8 @@
   "title": "Jiujitsu Kaisen",
   "description": "Sistema privado para uso entre amigos.",
   "version": "1.0.0",
+"manifest": "https://raw.githubusercontent.com/Miguel-Saymon/jiujitsu-kaisen/main/system.json",
+"download": "https://github.com/Miguel-Saymon/jiujitsu-kaisen/releases/download/v1.0.0/jiujitsu-kaisen.zip",
   "compatibility": {
     "minimum": "13",
     "verified": "13"
