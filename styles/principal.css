@@ -4,3 +4,556 @@
 @import url("./principal/salvaguarda-morte.css");
 @import url("./principal/informacoes.css");
 @import url("./principal/recursos.css");
+
+/* Superfícies e hierarquia da aba Principal. */
+.jk-character-form .principal .jk-main-layout {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.jk-character-form .principal .jk-main-layout > .jk-card,
+.jk-character-form .principal .jk-left-column > .jk-card:last-child {
+  margin-bottom: 0;
+}
+
+.jk-character-form .principal .jk-skills-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-bottom: 5px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .principal .jk-skills-card .jk-skills-heading h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.jk-character-form .principal .jk-skills-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.jk-character-form .principal .jk-skills-nav button {
+  width: auto;
+  height: auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 2px 9px;
+  border: 1px solid var(--jk-rule);
+  border-radius: 3px;
+  color: var(--jk-ink-muted);
+  background: var(--jk-paper-raised);
+  font: 650 12px/1.2 var(--jk-font-body);
+  cursor: pointer;
+}
+
+.jk-character-form .principal .jk-skills-nav button[aria-pressed="true"] {
+  border-color: var(--jk-wine);
+  color: var(--jk-wine);
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .principal .jk-skills-card [data-jk-skill-panel][hidden] {
+  display: none;
+}
+
+.jk-character-form .principal .jk-skill-range-empty {
+  margin: 8px 0 0;
+  color: var(--jk-ink-muted);
+  font-size: 12px;
+}
+
+.jk-character-form .principal {
+  --jk-list-row-height: 27px;
+  --jk-card-title: var(--jk-sheet-card-title, #4b4249);
+}
+
+.jk-character-form .principal :is(.jk-resistencia-row, .jk-skill-row) {
+  min-height: var(--jk-list-row-height);
+  padding-block: 2px;
+}
+
+.jk-character-form .principal :is(.jk-card, .jk-top-split, .jk-info-grid) {
+  background: var(--jk-paper-raised);
+}
+
+.jk-character-form .principal .jk-card {
+  padding: 12px;
+  border-color: var(--jk-rule);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.jk-character-form .principal :is(.jk-top-split, .jk-info-grid) {
+  padding: 0;
+}
+
+.jk-character-form .principal :is(.jk-split-left, .jk-split-right) {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.jk-character-form .principal .jk-card h2 {
+  display: block;
+  padding: 0 0 5px;
+  margin: 0 0 8px;
+  color: var(--jk-wine);
+  border-bottom: 1px solid var(--jk-rule);
+  font: 750 15px/1.3 var(--jk-font-body);
+  letter-spacing: normal;
+  text-align: left;
+}
+
+.jk-character-form .principal .jk-card h2::before,
+.jk-character-form .principal .jk-card h2::after {
+  content: none;
+}
+
+.jk-character-form .principal .jk-top-split {
+  align-items: stretch;
+}
+
+.jk-character-form .principal .jk-split-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.jk-character-form .principal .jk-attribute-grid-header {
+  color: var(--jk-ink-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.jk-character-form .principal :is(.jk-attribute-grid-header, .jk-resistencia-header) {
+  height: 18px;
+  color: var(--jk-ink-muted);
+  margin-bottom: 5px;
+  padding-bottom: 0;
+  line-height: 18px;
+}
+
+.jk-character-form .principal .jk-attributes-grid {
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(36px, 1fr);
+  gap: 5px 6px;
+  padding: 0;
+}
+
+.jk-character-form .principal .jk-attribute-box {
+  display: grid;
+  grid-template-columns: minmax(22px, 1fr) minmax(28px, 1fr) minmax(28px, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 5px;
+  background: var(--jk-paper);
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .principal .jk-attribute-label {
+  padding: 0;
+  color: var(--jk-ink-muted);
+  font-size: 12px;
+  border: 0;
+}
+
+.jk-character-form .principal .jk-attribute-box input[type="number"] {
+  justify-self: center;
+  min-width: 0;
+  width: min(100%, 5ch);
+  height: 25px;
+  margin: 0;
+  padding-inline: 2px;
+  color: var(--jk-ink);
+  background: transparent;
+  font: 600 15px/1.1 var(--jk-font-body);
+  text-align: center;
+}
+
+.jk-character-form .principal .jk-attribute-mod {
+  padding: 0;
+  border: 0;
+  color: var(--jk-wine);
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.jk-character-form .principal :is(.jk-resistencia-header, .jk-resistencia-row, .jk-skill-row, .jk-dados-vida__title) {
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .principal .jk-skill-header {
+  color: var(--jk-ink-muted);
+  margin-bottom: 3px;
+  padding-bottom: 4px;
+}
+
+.jk-character-form .principal .jk-resistencia-row {
+  flex: none;
+}
+
+.jk-character-form .principal .jk-rollable-resistance {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  color: var(--jk-ink);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  text-transform: capitalize;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.jk-character-form .principal :is(.jk-rollable-resistance, .jk-rollable-skill):hover {
+  color: var(--jk-wine);
+  text-shadow: none;
+}
+
+.jk-character-form .principal :is(.jk-skill-row, .jk-resistencia-row) input[type="checkbox"] {
+  appearance: auto;
+  accent-color: var(--jk-wine);
+  background: transparent;
+}
+
+.jk-character-form .principal :is(.jk-resistencia-row, .jk-skill-row) input[type="number"] {
+  width: 100%;
+  color: var(--jk-ink);
+  border-color: var(--jk-field-rule);
+  font-family: var(--jk-font-body);
+}
+
+.jk-character-form .principal :is(.jk-skill-total, .jk-resistencia-total, .jk-combat-total, .jk-dados-vida__total) {
+  color: var(--jk-wine);
+  font-family: var(--jk-font-body);
+}
+
+.jk-character-form .principal .jk-info-grid {
+  grid-template-columns: repeat(3, minmax(78px, 1fr));
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px;
+}
+
+.jk-character-form .principal .jk-info-grid > div {
+  padding: 5px 5px 6px;
+}
+
+.jk-character-form .principal .jk-info-grid :is(h3, .jk-dados-vida__title) {
+  margin: 0 0 4px;
+  padding: 0 0 3px;
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jk-character-form .principal .jk-info-grid .jk-dados-vida__header {
+  margin-bottom: 2px;
+}
+
+.jk-character-form .principal .jk-info-grid :is(.jk-dados-vida__header, .jk-dados-vida__row) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.jk-character-form .principal .jk-info-grid .jk-dados-vida__header span {
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jk-character-form .principal .jk-info-grid :is(.jk-dados-vida__input, .jk-combat-fields input) {
+  width: 100%;
+}
+
+.jk-character-form .principal .jk-info-grid .jk-estado-integridade {
+  text-overflow: ellipsis;
+}
+
+.jk-character-form .principal :is(.jk-combat-box, .jk-primary-resource, .jk-dados-vida) {
+  min-width: 0;
+  background: var(--jk-paper);
+  border-color: var(--jk-rule);
+  box-shadow: none;
+}
+
+.jk-character-form .principal :is(.jk-combat-box, .jk-primary-resource) :is(h3, label) {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--jk-ink-muted);
+  border-color: var(--jk-rule);
+  white-space: normal;
+}
+
+.jk-character-form .principal :is(.jk-combat-fields, .jk-primary-resource .jk-resource-temp) {
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .principal :is(.jk-combat-box, .jk-primary-resource, .jk-dados-vida) :is(input, select) {
+  color: var(--jk-ink);
+  font-family: var(--jk-font-body);
+  background: var(--jk-paper-raised);
+  border-color: var(--jk-field-rule);
+}
+
+.jk-character-form .principal .jk-primary-resource .jk-resource-main label {
+  min-width: 0;
+  flex: 1;
+}
+
+.jk-character-form .principal :is(.jk-dados-vida__title, .jk-dados-vida__header span, .jk-dados-vida__name) {
+  color: var(--jk-ink-muted);
+}
+
+.jk-character-form .principal .jk-death-save-wide {
+  margin-top: 10px;
+  background: var(--jk-paper);
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .principal :is(.jk-death-drawer-summary, .jk-death-drawer-content, .jk-death-center) {
+  background: var(--jk-paper);
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .principal .jk-death-drawer-line {
+  background: var(--jk-rule);
+}
+
+.jk-character-form .principal :is(.jk-death-drawer-icon, .jk-death-center i, .jk-death-side span) {
+  color: var(--jk-ink-muted);
+}
+
+@container jk-character (max-width: 870px) {
+  .jk-character-form .principal .jk-main-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.jk-character-form .principal .jk-top-combat-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  border-top: 2px solid var(--jk-wine);
+  padding-top: 8px;
+}
+
+.jk-character-form .jk-top-combat-cards :is(.jk-combat-box, .jk-primary-resource) {
+  justify-content: flex-start;
+  padding: 5px 8px;
+  background: var(--jk-paper-raised);
+}
+
+.jk-character-form .principal :is(.jk-top-combat-cards, .jk-info-grid) :is(.jk-combat-box, .jk-primary-resource) {
+  min-height: 0;
+}
+
+.jk-character-form .jk-top-combat-cards :is(.jk-resource-box, .jk-combat-box) h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  margin: 0 0 4px;
+  padding: 0 0 3px;
+  font-size: 13px;
+  line-height: 1.15;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.jk-character-form .principal :is(.jk-top-combat-cards, .jk-info-grid) .jk-combat-total {
+  margin: 2px 0;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.jk-character-form .principal :is(.jk-top-combat-cards, .jk-info-grid) .jk-combat-fields {
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.jk-character-form .principal .jk-top-combat-cards .jk-combat-fields {
+  padding-top: 0;
+  border: 0;
+}
+
+.jk-character-form .principal :is(.jk-top-combat-cards, .jk-info-grid) :is(.jk-combat-fields, .jk-resource-main) label {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.jk-character-form .principal :is(.jk-top-combat-cards, .jk-info-grid) :is(.jk-combat-fields, .jk-resource-main) input {
+  max-width: 100%;
+  height: 20px;
+  min-height: 0;
+  padding: 1px 2px;
+  line-height: 1.15;
+}
+
+.jk-character-form .principal .jk-info-grid :is(.jk-resource-main, .jk-combat-fields) {
+  gap: 3px;
+}
+
+.jk-character-form .principal .jk-info-grid .jk-resource-box > label {
+  min-height: 0;
+  margin-top: 5px;
+  padding-top: 4px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jk-character-form .principal .jk-top-combat-cards .jk-resource-current input {
+  width: min(100%, 6ch);
+  height: 22px;
+  padding: 0 2px;
+  color: var(--jk-wine);
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+
+.jk-character-form .jk-top-combat-cards .jk-resource-main {
+  margin: auto 0 0;
+  padding-top: 4px;
+  gap: 8px;
+}
+
+.jk-character-form .principal .jk-top-combat-cards .jk-resource-main label {
+  flex: 0 1 52px;
+}
+
+.jk-character-form .principal .jk-top-combat-cards .jk-resource-main input {
+  width: min(100%, 5ch);
+  height: 19px;
+}
+
+.jk-character-form .jk-top-combat-cards .jk-rollable-initiative {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  transition: color 150ms ease;
+}
+
+.jk-character-form .jk-top-combat-cards .jk-rollable-initiative::after {
+  content: none;
+}
+
+.jk-character-form .principal .jk-death-drawer-label {
+  --jk-card-title: var(--jk-sheet-card-title, #5b5159);
+
+  font-size: 12px;
+}
+
+.jk-character-form .principal .jk-top-combat-cards :is(.jk-primary-resource, .jk-defense-box, .jk-attention-card) h3,
+.jk-character-form .principal .jk-top-combat-cards .jk-rollable-initiative,
+.jk-character-form .principal .jk-info-grid :is(h3, .jk-dados-vida__title),
+.jk-character-form .principal .jk-death-drawer-label {
+  color: var(--jk-card-title);
+  font-family: var(--jk-font-body);
+  font-weight: 500;
+  text-shadow: none;
+}
+
+.jk-character-form .principal .jk-top-combat-cards .jk-rollable-initiative:hover {
+  color: var(--jk-wine);
+  background: transparent;
+}
+
+.jk-character-form .principal .jk-death-center,
+.jk-character-form .principal .jk-death-box {
+  background: var(--jk-paper-raised);
+  border-color: var(--jk-field-rule);
+}
+
+.jk-character-form .principal :is(.jk-death-center, .jk-death-box):hover {
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .principal .jk-death-success.active {
+  background: #307048;
+  border-color: #245637;
+}
+
+.jk-character-form .principal .jk-death-failure.active {
+  background: #9c2d43;
+  border-color: #761a23;
+}
+
+.jk-character-form .principal .jk-skill-name:has(.jk-skill-custom-name) {
+  min-inline-size: 0;
+  flex-wrap: nowrap;
+}
+
+.jk-character-form .principal .jk-skill-name:has(.jk-skill-custom-name) .jk-skill-label {
+  flex: 0 0 auto;
+}
+
+.jk-character-form .principal .jk-skill-custom-name {
+  flex: 0 1 auto;
+  field-sizing: content;
+  inline-size: auto;
+  min-inline-size: min(100%, 5ch);
+  max-inline-size: 100%;
+  margin-inline-start: 0;
+}
+
+@supports not (field-sizing: content) {
+  .jk-character-form .principal .jk-skill-custom-name {
+    inline-size: 100%;
+  }
+}
+
+@container jk-character (320px < width <= 790px) {
+  .jk-character-form .principal .jk-top-combat-cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .jk-character-form .principal .jk-top-combat-cards > div {
+    grid-column: span 2;
+  }
+
+  .jk-character-form .principal .jk-top-combat-cards > .jk-primary-resource {
+    grid-column: span 3;
+  }
+
+  .jk-character-form .principal .jk-top-combat-cards .jk-defense-fields label {
+    font-size: 10px;
+  }
+}
+
+@container jk-character (max-width: 320px) {
+  .jk-character-form .principal .jk-top-combat-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jk-character-form .principal .jk-death-drawer-content {
+    grid-template-columns: 1fr;
+  }
+
+  .jk-character-form .principal :is(.jk-death-side-success, .jk-death-side-failure, .jk-death-center) {
+    justify-content: center;
+    justify-self: center;
+  }
+}

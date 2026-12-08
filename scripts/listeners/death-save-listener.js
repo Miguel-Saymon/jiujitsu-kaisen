@@ -1,5 +1,7 @@
+import { registrarEdicao } from "../helpers/permissoes.js";
+
 export function registerDeathSaveListener(sheet, html) {
-  html.find(".jk-death-box").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-death-box", "click", async event => {
     event.preventDefault();
 
     sheet._jkDeathDrawerOpen = html.find(".jk-death-drawer").prop("open");

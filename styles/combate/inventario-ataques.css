@@ -257,39 +257,51 @@
     z-index: 10000;
     display: flex;
     flex-direction: column;
-    min-width: 150px;
+    width: max-content;
+    min-width: min(156px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow: auto;
     padding: 4px;
-    border: 1px solid var(--jk-border-soft);
+    border: 1px solid var(--jk-rule, #d8d0d3);
     border-radius: 6px;
-    background: var(--jk-bg-section);
-    box-shadow: 0 7px 20px rgb(0 0 0 / 45%);
+    background: var(--jk-paper-raised, #fffdf9);
+    color: var(--jk-ink, #211d22);
+    color-scheme: var(--jk-sheet-scheme, light);
+    box-shadow: 0 5px 16px rgb(33 29 34 / 22%);
 }
 
 .jk-inventory-context-menu button {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     width: 100%;
-    height: 28px;
+    min-height: 28px;
+    height: auto;
     margin: 0;
     padding: 4px 8px;
     border: 0;
+    border-radius: 3px;
     background: transparent;
-    color: var(--jk-text-secondary);
-    font-size: 11px;
+    color: var(--jk-ink, #211d22);
+    font: 500 12px/1.25 system-ui, sans-serif;
     text-align: left;
+    text-shadow: none;
 }
 
-.jk-inventory-context-menu button:hover,
+.jk-inventory-context-menu button:hover {
+    color: var(--jk-wine, #6b2545);
+    background: var(--jk-paper-tint, #f1e6eb);
+    box-shadow: none;
+}
+
 .jk-inventory-context-menu button:focus-visible {
-    background: color-mix(in srgb, var(--jk-accent-purple) 24%, transparent);
-    color: var(--jk-text-primary);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jk-accent-purple) 72%, transparent);
+    outline: 2px solid #6b2545;
+    outline-offset: -2px;
 }
 
-.jk-inventory-context-menu button.is-danger:hover,
-.jk-inventory-context-menu button.is-danger:focus-visible {
-    color: var(--jk-text-primary);
+.jk-inventory-context-menu button.is-danger {
+    color: var(--jk-sheet-danger, #8c2840);
 }
 
 /* Remoção fica em uma coluna própria e fixa no extremo direito. */

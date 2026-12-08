@@ -21,7 +21,8 @@ export const TIPOS_DANO = [
   { value: "psiquico", label: "Psíquico" },
   { value: "radiante", label: "Radiante" },
   { value: "necrotico", label: "Necrótico" },
-  { value: "venenoso", label: "Venenoso" }
+  { value: "venenoso", label: "Venenoso" },
+  { value: "especial", label: "Especial" }
 ];
 
 export const ENCANTOS_ARMA = [
@@ -91,6 +92,7 @@ export const ENCANTOS_UNIFORME = [
 export const PROFICIENCIAS_ARMA = [
   { value: "", label: "-" },
   { value: "simples", label: "Arma Simples" },
+  { value: "complexa", label: "Arma Complexa" },
   { value: "marcial", label: "Arma Marcial" },
   { value: "exotica", label: "Arma Exótica" }
 ];
@@ -134,6 +136,10 @@ export const TIPOS_CONSUMIVEL = [
   { value: "", label: "-" },
   { value: "municao", label: "Munição" },
   { value: "pocao", label: "Poção" },
+  { value: "medicina", label: "Medicina" },
+  { value: "espiritual", label: "Espiritual" },
+  { value: "mistura", label: "Mistura" },
+  { value: "talisma", label: "Talismã" },
   { value: "ferramenta", label: "Ferramenta" },
   { value: "outro", label: "Outro" }
 ];
@@ -157,7 +163,9 @@ export const DURACOES = [
 export const TIPOS_EQUIPAMENTO = [
   { value: "", label: "-" },
   { value: "escudo", label: "Escudo" },
-  { value: "uniforme", label: "Uniforme" }
+  { value: "uniforme", label: "Uniforme" },
+  { value: "acessorio", label: "Acessório" },
+  { value: "kitFerramentas", label: "Kit de Ferramentas" }
 ];
 
 export const TIPOS_USO_EQUIPAMENTO = [

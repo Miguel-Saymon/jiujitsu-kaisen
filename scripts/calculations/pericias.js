@@ -4,13 +4,12 @@ import {
 } from "../helpers/proficiencia.js";
 import { calcularBonusTreinamentos } from "../trainings/training-calculations.js";
 
-export function calcularPericias(system) {
+export function calcularPericias(system, bonusTreinos = calcularBonusTreinamentos(system)) {
   const pericias = system.pericias ?? {};
   const atributos = system.atributos ?? {};
 
   const nivel = Number(system.info?.nivel ?? 0);
   const metadeNivel = Math.floor(nivel / 2);
-  const bonusTreinos = calcularBonusTreinamentos(system);
 
   for (const [key, pericia] of Object.entries(pericias)) {
     const atributoChave = pericia.atributo;

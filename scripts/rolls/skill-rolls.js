@@ -1,3 +1,4 @@
+import { aguardarEdicoesDeAtributo } from "../listeners/attribute-listener.js";
 import { getNumericBonus, formatBonus } from "./roll-utils.js";
 
 const ROLL_MODE_OPTIONS = {
@@ -26,10 +27,10 @@ async function rollSkill(actor, skillKey) {
   if (!skill) return;
 
   const skillName = skill.customNome || skill.nome || skillKey;
-  const baseBonus = getNumericBonus(skill.total);
-
   const config = await promptSkillRollConfig(skillName);
-  if (!config) return;
+  if (!config || await aguardarEdicoesDeAtributo(actor) === false) return;
+
+  const baseBonus = getNumericBonus(actor.system.pericias?.[skillKey]?.total);
 
   const formula = buildSkillFormula({
     baseBonus,
@@ -94,7 +95,7 @@ async function promptSkillRollConfig(skillName) {
     </form>
   `;
 
-  return Dialog.prompt({
+  return foundry.appv1.api.Dialog.prompt({
     title: `Configuração de uso de perícia: ${skillName}`,
     content,
     label: "Rolar",

@@ -1,6 +1,9 @@
+import { obterAjustesCadastro } from "../items/normalizar-item.js";
+import { renderRollSection } from "./roll-service.js";
+import { aguardarEdicoesDeAtributo } from "../listeners/attribute-listener.js";
 import { obterModificadorAtributo } from "../helpers/atributos.js";
 import { obterBonusTreino, obterNivel } from "../helpers/proficiencia.js";
-import { formatBonus, getNumericBonus } from "./roll-utils.js";
+import { formatBonus, getNaturalD20Result, getNumericBonus } from "./roll-utils.js";
 
 const ROLL_MODE_OPTIONS = {
   publicroll: "Public Roll",
@@ -18,51 +21,120 @@ export async function rollWeaponAttack(actor, itemId, options = {}) {
     return;
   }
 
-  const config = await promptWeaponAttackConfig();
-  if (!config) return;
+  const incluiProgressao = options.includeProgression !== false;
+  const config = await promptWeaponAttackConfig(incluiProgressao);
+  if (!config || await aguardarEdicoesDeAtributo(actor) === false) return;
 
+  const alvos = Array.from(game.user?.targets ?? []);
+  if (alvos.length > 1) {
+    ui.notifications?.warn("Marque um único alvo para rolar este ataque.");
+    return;
+  }
+
+  const alvo = alvos[0];
+  const rollMode = config.rollMode || game.settings.get("core", "rollMode");
   const weaponName = item.name ?? "Ataque";
   const attackFormula = buildAttackFormula(actor, item, config, options);
-  const criticalConfig = getCriticalConfig(item);
 
   const attackRoll = await evaluateFormula(attackFormula, actor);
   const naturalD20 = getNaturalD20Result(attackRoll);
-  const isCritical = isCriticalHit(naturalD20, criticalConfig.margin);
+  const { margin, multiplier } = getCriticalConfig(item);
+  // A fórmula exibida depende apenas do d20, sem revelar a Defesa do alvo.
+  const criticoPotencial = naturalD20 === 20
+    || (naturalD20 !== null && naturalD20 > 1 && naturalD20 >= margin);
   const damageFormula = buildDamageFormula(actor, item, config, {
-    critical: isCritical,
-    multiplier: criticalConfig.multiplier
+    critical: criticoPotencial,
+    multiplier
   });
   const damageRoll = damageFormula ? await evaluateFormula(damageFormula, actor) : null;
+  const token = actor.token;
+  const hasConsumable = Boolean(item.system?.arma?.consumivel);
+  const speaker = ChatMessage.getSpeaker({ actor, token });
 
-  const rolls = damageRoll ? [attackRoll, damageRoll] : [attackRoll];
-
-  await ChatMessage.create(
-    {
-      speaker: ChatMessage.getSpeaker({ actor }),
-      content: await buildCombinedAttackContent({
-        actor,
-        item,
-        weaponName,
-        attackRoll,
-        damageRoll,
-        naturalD20,
-        criticalMargin: criticalConfig.margin,
-        isCritical,
-        hasConsumable: Boolean(item.system?.arma?.consumivel)
-      }),
-      rolls
+  const mensagem = {
+    speaker,
+    flags: {
+      "jiujitsu-kaisen": {
+        cartaoAtaque: true,
+        ...(hasConsumable ? { origemMunicao: token?.uuid ?? actor.uuid } : {})
+      }
     },
-    {
-      rollMode: config.rollMode || game.settings.get("core", "rollMode")
-    }
-  );
+    content: await buildAttackContent({ item, weaponName, attackRoll, naturalD20, criticoPotencial, damageRoll, hasConsumable }),
+    rolls: damageRoll ? [attackRoll, damageRoll] : [attackRoll]
+  };
+  const ataque = await ChatMessage.create(ChatMessage.applyRollMode(mensagem, rollMode));
+
+  if (alvo && ataque?.id && rollMode !== "selfroll") {
+    await publicarComparacaoDoAtaque({
+      weaponName, speaker, alvo, attackRoll, damageRoll, naturalD20, criticoPotencial, ataqueId: ataque.id
+    });
+  }
 }
 
-async function promptWeaponAttackConfig() {
+async function publicarComparacaoDoAtaque({
+  weaponName, speaker, alvo, attackRoll, damageRoll, naturalD20, criticoPotencial, ataqueId
+}) {
+  const whisper = ChatMessage.getWhisperRecipients("GM").map(user => user.id);
+  if (!whisper.length) return;
+
+  const defesa = obterDefesaDoAlvo(alvo.actor);
+  const resultado = resolverAtaque(attackRoll.total, naturalD20, defesa, criticoPotencial);
+  const estado = resultado.acertou === true ? "hit" : resultado.acertou === false ? "miss" : "unknown";
+  const rotulo = resultado.desastre ? "Desastre · 1 natural"
+    : resultado.critico ? "Acerto crítico"
+    : estado === "hit" ? "Acertou"
+    : estado === "miss" ? "Errou"
+    : "Defesa indisponível";
+  const destaque = resultado.desastre ? " is-fumble" : resultado.critico ? " is-critical" : "";
+  const nomeAlvo = escapeHtml(alvo.name ?? alvo.actor?.name ?? "Token");
+  const nomeArma = escapeHtml(weaponName);
+
+  await ChatMessage.create({
+    speaker,
+    whisper,
+    blind: true,
+    flags: {
+      "jiujitsu-kaisen": {
+        ataqueComparado: ataqueId,
+        alvoDaComparacao: alvo.document?.uuid
+      }
+    },
+    content: `
+      <div class="jk-attack-chat-card">
+        <div class="jk-chat-roll-label">${nomeArma}</div>
+        <div class="jk-attack-private-details">
+          <div class="jk-attack-comparison is-${estado}${destaque}">
+            <div class="jk-attack-comparison-heading">
+              <strong>${rotulo}</strong>
+              <span>Somente Mestre</span>
+            </div>
+            <div class="jk-attack-comparison-target">${nomeAlvo}</div>
+            <div class="jk-attack-comparison-values">
+              Ataque <strong>${attackRoll.total}</strong> × Defesa <strong>${defesa ?? "—"}</strong>
+            </div>
+          </div>
+          ${resultado.acertou && damageRoll ? buildDamageActions(damageRoll.total) : ""}
+        </div>
+      </div>
+    `,
+    // O resultado usa a visibilidade de uma rolagem cega, inclusive nos erros.
+    rolls: [attackRoll]
+  });
+}
+
+async function promptWeaponAttackConfig(incluiProgressao) {
   const currentRollMode = game.settings.get("core", "rollMode") || "publicroll";
 
   const content = `
     <form class="jk-weapon-attack-dialog">
+      ${incluiProgressao ? `
+        <div class="form-group">
+          <label>
+            <input type="checkbox" name="trainedWithWeapon" />
+            Treinado com esta arma
+          </label>
+        </div>
+      ` : ""}
       <div class="form-group">
         <label>Bônus no Teste:</label>
         <input type="text" name="attackBonus" placeholder="ex. +1d4 ou -3" />
@@ -71,6 +143,12 @@ async function promptWeaponAttackConfig() {
       <div class="form-group">
         <label>Dano Bônus:</label>
         <input type="text" name="damageBonus" placeholder="ex. +1d4 ou -4" />
+      </div>
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="damageBonusAfterAttack" />
+          Dano bônus após o ataque
+        </label>
       </div>
 
       <div class="form-group">
@@ -97,7 +175,7 @@ async function promptWeaponAttackConfig() {
     </form>
   `;
 
-  return Dialog.prompt({
+  return foundry.appv1.api.Dialog.prompt({
     title: "Configuração de ataque",
     content,
     label: "Rolar Ataque",
@@ -106,8 +184,10 @@ async function promptWeaponAttackConfig() {
       if (!form) return null;
 
       return {
+        trainedWithWeapon: form.elements.trainedWithWeapon?.checked ?? false,
         attackBonus: form.attackBonus?.value?.trim() ?? "",
         damageBonus: form.damageBonus?.value?.trim() ?? "",
+        damageBonusAfterAttack: form.elements.damageBonusAfterAttack?.checked ?? false,
         d20Mode: form.d20Mode?.value ?? "normal",
         rollMode: form.rollMode?.value ?? currentRollMode
       };
@@ -131,11 +211,9 @@ function buildAttackFormula(actor, item, config, options = {}) {
   const useDefaultAttribute = options.useDefaultAttribute !== false;
   const selectedAttribute = normalizeAttribute(attack.atributo);
   const attackAttribute = selectedAttribute || (useDefaultAttribute ? getDefaultAttackAttribute(item) : "");
-  const attributeBonus = attackAttribute
-    ? obterModificadorAtributo(actor.system, attackAttribute)
-    : 0;
+  const attributeBonus = obterModificadorParaArma(actor, attackAttribute);
   const halfLevel = includeProgression ? Math.floor(obterNivel(actor.system) / 2) : 0;
-  const trainingBonus = includeProgression ? obterBonusTreino(actor.system) : 0;
+  const trainingBonus = includeProgression && config.trainedWithWeapon ? obterBonusTreino(actor.system) : 0;
   const itemBonus = getNumericBonus(attack.bonus);
   const situationalBonus = normalizeFormulaBonus(config.attackBonus);
 
@@ -156,16 +234,14 @@ function buildDamageFormula(actor, item, config, { critical = false, multiplier 
 
   for (const damage of damages) {
     const baseDamage = String(damage.formula ?? "").trim();
-    if (!baseDamage) continue;
+    if (!baseDamage || /^[-–—]$/.test(baseDamage)) continue;
 
     const effectiveBaseDamage = critical
       ? multiplyDiceFormula(baseDamage, multiplier)
       : baseDamage;
 
     const damageAttribute = normalizeAttribute(damage.atributo);
-    const attributeBonus = damageAttribute
-      ? obterModificadorAtributo(actor.system, damageAttribute)
-      : 0;
+    const attributeBonus = obterModificadorParaArma(actor, damageAttribute);
 
     const expressionParts = [effectiveBaseDamage];
     if (attributeBonus !== 0) expressionParts.push(formatBonus(attributeBonus));
@@ -173,74 +249,51 @@ function buildDamageFormula(actor, item, config, { critical = false, multiplier 
   }
 
   let formula = damageExpressions.join(" + ");
-  const damageBonus = normalizeFormulaBonus(config.damageBonus);
+  let damageBonus = normalizeFormulaBonus(config.damageBonus);
+  if (critical && !config.damageBonusAfterAttack) {
+    damageBonus = multiplyDiceFormula(damageBonus, multiplier);
+  }
   if (damageBonus) formula = `${formula}${formula ? " " : ""}${damageBonus}`;
 
   return normalizeFormulaStart(formula);
 }
 
-async function buildCombinedAttackContent({
-  actor,
-  item,
-  weaponName,
-  attackRoll,
-  damageRoll,
-  naturalD20,
-  criticalMargin,
-  isCritical,
-  hasConsumable
-}) {
-  const damageTotal = Number(damageRoll?.total) || 0;
-  const doubled = damageTotal * 2;
-  const halved = Math.floor(damageTotal / 2);
-  const attackState = naturalD20 === 1
-    ? "fumble"
-    : naturalD20 !== null && naturalD20 >= criticalMargin
-      ? "critical"
-      : "normal";
+async function buildAttackContent({ item, weaponName, attackRoll, naturalD20, criticoPotencial, damageRoll, hasConsumable }) {
   const consumeButton = hasConsumable
-    ? `<button type="button" class="jk-spend-ammo-chat" data-actor-id="${escapeHtml(actor.id)}" data-item-id="${escapeHtml(item.id)}">Gastar munição</button>`
+    ? `<button type="button" class="jk-spend-ammo-chat" data-item-id="${escapeHtml(item.id)}">Gastar munição</button>`
     : "";
-  const attackRollHtml = await renderNativeRoll(attackRoll, attackState);
-  const damageRollHtml = damageRoll ? await renderNativeRoll(damageRoll, "damage") : "";
-
+  const attackRollHtml = await renderRollSection(attackRoll, {
+    label: "Ataque",
+    naturalD20,
+    criticalThreat: criticoPotencial
+  });
+  const damageRollHtml = damageRoll ? await renderRollSection(damageRoll, { label: "Dano", damage: true }) : "";
   return `
     <div class="jk-attack-chat-card">
       <div class="jk-attack-chat-header">
         <img src="${escapeHtml(item.img ?? "icons/svg/sword.svg")}" alt="" />
         <strong>${escapeHtml(weaponName)}</strong>
       </div>
-
-      <div class="jk-chat-roll-group">
-        <div class="jk-chat-roll-label">Ataque</div>
-        ${attackRollHtml}
-      </div>
-
-      ${damageRoll ? `
-        <div class="jk-chat-roll-group jk-damage-result-block" data-damage="${damageTotal}">
-          <div class="jk-chat-roll-label">${isCritical ? "Dano Crítico" : "Dano"}</div>
-          <div class="jk-damage-native-wrap">
-            ${damageRollHtml}
-            <div class="jk-damage-actions jk-damage-actions-left">
-              <button type="button" class="jk-apply-damage" data-damage="${damageTotal}" title="Aplicar dano"><i class="fas fa-user-minus"></i></button>
-              <button type="button" class="jk-apply-damage" data-damage="${doubled}" title="Aplicar dano dobrado">2x</button>
-            </div>
-            <div class="jk-damage-actions jk-damage-actions-right">
-              <button type="button" class="jk-apply-damage" data-damage="${halved}" title="Aplicar metade do dano">½</button>
-              <button type="button" class="jk-apply-healing" data-healing="${damageTotal}" title="Aplicar cura"><i class="fas fa-user-plus"></i></button>
-            </div>
-          </div>
-        </div>
-      ` : ""}
-
+      ${attackRollHtml}
+      ${damageRollHtml}
+      ${damageRoll ? buildDamageActions(damageRoll.total, { publico: true }) : ""}
       ${consumeButton}
     </div>
   `;
 }
 
-async function renderNativeRoll(roll, resultState) {
-  const html = await roll.render();
-  return `<div class="jk-native-roll jk-roll-state-${resultState}">${html}</div>`;
+function buildDamageActions(total, { publico = false } = {}) {
+  const dano = Number(total);
+  if (!Number.isFinite(dano) || dano <= 0) return "";
+  const metade = Math.floor(dano / 2);
+  return `
+    <div class="jk-damage-actions jk-attack-damage-actions"${publico ? " data-jk-public-damage" : ""} role="group" aria-label="Aplicar dano ou cura">
+      <button type="button" class="jk-apply-damage" data-damage="${dano}" title="Aplicar dano" aria-label="Aplicar dano"><i class="fas fa-user-minus" aria-hidden="true"></i></button>
+      <button type="button" class="jk-apply-damage" data-damage="${dano * 2}" title="Aplicar dano dobrado" aria-label="Aplicar dano dobrado">2×</button>
+      <button type="button" class="jk-apply-damage" data-damage="${metade}" title="Aplicar metade do dano" aria-label="Aplicar metade do dano"${metade <= 0 ? " disabled" : ""}>½</button>
+      <button type="button" class="jk-apply-healing" data-healing="${dano}" title="Restaurar PV" aria-label="Restaurar PV"><i class="fas fa-user-plus" aria-hidden="true"></i></button>
+    </div>
+  `;
 }
 
 function getWeaponDamages(item) {
@@ -261,23 +314,24 @@ function getCriticalConfig(item) {
   return { margin, multiplier };
 }
 
-function isCriticalHit(naturalD20, margin) {
-  if (!naturalD20 || naturalD20 === 1) return false;
-  return naturalD20 >= margin;
+function resolverAtaque(total, naturalD20, defesa, criticoPotencial) {
+  if (naturalD20 === 1) return { acertou: false, critico: false, desastre: true };
+  if (naturalD20 === 20) return { acertou: true, critico: true, desastre: false };
+
+  const acertou = defesa === null ? null : total >= defesa;
+  return {
+    acertou,
+    critico: acertou === true && criticoPotencial,
+    desastre: false
+  };
 }
 
-function getNaturalD20Result(roll) {
-  const d20 = roll?.dice?.find(die => die.faces === 20);
-  if (!d20) return null;
-
-  const activeResults = d20.results?.filter(result => result.active !== false) ?? [];
-  const results = activeResults.length ? activeResults : d20.results ?? [];
-
-  return results.reduce((highest, result) => {
-    const value = Number(result.result);
-    if (!Number.isFinite(value)) return highest;
-    return highest === null ? value : Math.max(highest, value);
-  }, null);
+function obterDefesaDoAlvo(actor) {
+  const system = actor?.system;
+  const valor = actor?.type === "invocacao" ? system?.defesa : system?.combate?.defesa?.total;
+  if (valor == null || valor === "") return null;
+  const defesa = Number(valor);
+  return Number.isFinite(defesa) ? defesa : null;
 }
 
 function multiplyDiceFormula(formula, multiplier) {
@@ -291,8 +345,15 @@ function multiplyDiceFormula(formula, multiplier) {
   });
 }
 
+function obterModificadorParaArma(actor, atributo) {
+  if (!atributo) return 0;
+  const preparado = actor.system.atributos?.[atributo]?.mod;
+  if (actor.type === "character" && Number.isFinite(preparado)) return preparado;
+  return obterModificadorAtributo(actor.system, atributo);
+}
+
 function getDefaultAttackAttribute(item) {
-  const purpose = item.system?.arma?.proposito;
+  const purpose = obterAjustesCadastro(item)["system.arma.proposito"] ?? item.system?.arma?.proposito;
   if (purpose === "distancia") return "destreza";
   return "forca";
 }
@@ -323,6 +384,7 @@ function normalizeAttribute(attribute) {
 }
 
 function clampInteger(value, fallback, min, max) {
+  if (value == null || value === "") return fallback;
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
 

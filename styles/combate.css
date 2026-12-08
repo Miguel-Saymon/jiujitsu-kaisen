@@ -8,4 +8,452 @@
 @import url("./combate/responsive.css");
 @import url("./combate/acoes-descricoes.css");
 
+/* Aparência da aba Combate da ficha de personagem. */
+.jk-character-form .tab[data-tab="combate"] {
+  --jk-font-number: var(--jk-font-body);
+  --jk-bg-section: var(--jk-paper-raised);
+  --jk-bg-section-soft: var(--jk-paper);
+  --jk-bg-input: var(--jk-paper-raised);
+  --jk-bg-input-hover: var(--jk-paper-tint);
+  --jk-text-primary: var(--jk-ink);
+  --jk-text-secondary: var(--jk-ink);
+  --jk-text-muted: var(--jk-ink-muted);
+  --jk-text-on-dark: var(--jk-ink);
+  --jk-text-value: var(--jk-wine);
+  --jk-border-soft: var(--jk-rule);
+  --jk-border-input: var(--jk-field-rule);
+  --jk-accent-purple: var(--jk-wine);
+  --jk-focus: var(--jk-wine);
 
+  color: var(--jk-ink);
+  color-scheme: var(--jk-sheet-scheme, light);
+  font-variant-numeric: tabular-nums;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combate-layout {
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combate-tactical-grid, .jk-combate-actions-row, .jk-inventory-grid) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+@container jk-character (min-width: 920px) {
+  .jk-character-form .tab[data-tab="combate"] .jk-combate-tactical-grid {
+    grid-template-columns: minmax(255px, .45fr) minmax(0, 1fr);
+  }
+
+  .jk-character-form .tab[data-tab="combate"] .jk-combate-actions-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combate-card {
+  min-width: 0;
+  margin: 0;
+  padding: 11px;
+  background: var(--jk-paper-raised);
+  border: 1px solid var(--jk-rule);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combate-card h2 {
+  display: block;
+  padding: 0 0 5px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--jk-rule);
+  color: var(--jk-wine);
+  font: 700 15px/1.3 var(--jk-font-body);
+  text-align: left;
+  letter-spacing: normal;
+  white-space: normal;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combate-card h2::before,
+.jk-character-form .tab[data-tab="combate"] .jk-combate-card h2::after,
+.jk-character-form .tab[data-tab="combate"] .jk-combat-subheader::after {
+  content: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-section-header {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-section-header h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-subheader {
+  justify-content: space-between;
+  min-width: 0;
+  margin-bottom: 3px;
+  padding: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-subheader h3 {
+  color: var(--jk-ink);
+  font: 650 13px/1.25 var(--jk-font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-table-scroll > table {
+  min-width: 430px;
+  margin: 0;
+  background: var(--jk-paper-raised);
+  border-radius: 3px;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-list-table, .jk-talent-table) th {
+  height: 25px;
+  padding: 4px 5px;
+  background: var(--jk-paper);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-list-table, .jk-talent-table) td {
+  height: 30px;
+  padding: 3px 5px;
+  background: var(--jk-paper-raised);
+  color: var(--jk-ink);
+  font-size: 12px;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-list-table, .jk-talent-table) input {
+  color: var(--jk-ink);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-item-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-table-scroll > table:has(.jk-combat-empty) {
+  min-width: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-list-table, .jk-talent-table):has(.jk-combat-empty) thead {
+  display: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-row.is-equipped td {
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-list-table, .jk-talent-table) .jk-combat-empty {
+  color: var(--jk-ink-muted);
+  text-align: left;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-item-actions .jk-roll-weapon-attack {
+  width: auto;
+  min-width: 54px;
+  height: 24px;
+  padding: 0 5px;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--jk-paper-raised);
+  background: var(--jk-wine);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-item-actions .jk-roll-weapon-attack:hover {
+  color: var(--jk-paper-raised);
+  background: var(--jk-sheet-action-hover, #54203a);
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-box, .jk-rd-box) {
+  background: var(--jk-paper-raised);
+  border-color: var(--jk-rule);
+  box-shadow: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-box {
+  min-height: 102px;
+  padding: 7px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-box h3 {
+  border-color: var(--jk-rule);
+  color: var(--jk-ink-muted);
+  font: 600 12px/1.2 var(--jk-font-body);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-combat-total, .jk-combat-fields input, .jk-rd-box__input) {
+  color: var(--jk-wine);
+  font-family: var(--jk-font-body);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-fields {
+  border-color: var(--jk-rule);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-fields input {
+  border-color: var(--jk-field-rule);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-rd-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-rd-box {
+  min-height: 0;
+  padding: 3px 4px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-rd-box__label {
+  margin-bottom: 2px;
+  padding-bottom: 2px;
+  font-size: 10px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-free-field {
+  min-height: 66px;
+  padding: 6px;
+  border: 1px solid var(--jk-field-rule);
+  border-radius: 3px;
+  background: var(--jk-paper);
+  color: var(--jk-ink);
+}
+
+/* Destaques de leitura e interação dentro da aba. */
+.jk-character-form .tab[data-tab="combate"] {
+  --jk-combat-surface: var(--jk-sheet-surface-soft, #faf6f3);
+  --jk-combat-warning: var(--jk-sheet-warning, #875419);
+  --jk-combat-danger: var(--jk-sheet-danger, #8c2840);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity {
+  margin: 0 0 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--jk-rule);
+  border-radius: 4px;
+  background: var(--jk-combat-surface);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity-header {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity-header strong {
+  color: var(--jk-wine);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity-meta {
+  gap: 3px 8px;
+  line-height: 1.4;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity.is-overloaded .jk-carry-fill {
+  background: var(--jk-combat-warning);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity.is-impossible .jk-carry-fill {
+  background: var(--jk-combat-danger);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity .jk-carry-overloaded {
+  color: var(--jk-combat-warning);
+  font-weight: 650;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-carry-capacity .jk-carry-impossible {
+  color: var(--jk-combat-danger);
+  font-weight: 650;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-block {
+  padding: 8px;
+  border: 1px solid var(--jk-rule);
+  border-top: 2px solid var(--jk-wine);
+  border-radius: 4px;
+  background: var(--jk-combat-surface);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-block .jk-combat-subheader {
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-block .jk-combat-subheader h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table button.jk-item-name {
+  display: block;
+  min-height: 24px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table button.jk-item-name:is(:hover, :focus-visible) {
+  color: var(--jk-wine);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-block .jk-create-actor-item {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 24px;
+  padding: 0 6px;
+  gap: 4px;
+  border: 1px solid var(--jk-rule);
+  border-radius: 4px;
+  background: var(--jk-paper-raised);
+  color: var(--jk-wine);
+  font-size: 11px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-block .jk-create-actor-item:hover {
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table:not(:has(.jk-combat-empty)) {
+  min-width: 400px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table col.is-actions-col {
+  width: 70px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table :is(.jk-attack-bonus, .jk-attack-damage) {
+  color: var(--jk-wine);
+  font-weight: 650;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-attack-table .jk-attack-critical {
+  white-space: normal;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-item-label {
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-equipped {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--jk-wine);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-row.is-equipped td:first-child {
+  box-shadow: inset 2px 0 var(--jk-wine);
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-inventory-row, .jk-ability-row):focus-within td {
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-combat-empty {
+  font-size: 11px;
+  font-style: italic;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-rd-box, .jk-combat-box) {
+  background: var(--jk-combat-surface);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-rd-box:focus-within {
+  border-color: var(--jk-wine);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-free-field {
+  overflow-y: auto;
+  resize: vertical;
+}
+
+.jk-character-form .tab[data-tab="combate"] :is(.jk-inventory-layout, .jk-combate-tactical-stats) {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 12px;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-panel {
+  margin: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-panel + .jk-inventory-panel {
+  padding-top: 10px;
+  border-top: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-layout .jk-carry-capacity {
+  margin: 0;
+}
+
+.jk-character-form .tab[data-tab="combate"] .jk-inventory-drop-note {
+  margin: 0 0 6px;
+  color: var(--jk-ink-muted);
+  font-size: 11px;
+}
+
+.jk-character-form.jk-npc-form .tab[data-tab="combate"] .jk-combate-actions-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.jk-character-form.jk-npc-form .tab[data-tab="combate"] .jk-attack-block {
+  border-top: 2px solid var(--jk-wine);
+}
+
+@container jk-character (min-width: 1000px) {
+  .jk-character-form.jk-npc-form .tab[data-tab="combate"] .jk-combate-actions-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.jk-character-form.jk-npc-form .jk-npc-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-block: 4px;
+}
+
+.jk-character-form.jk-npc-form .jk-npc-action + .jk-npc-action {
+  border-top: 1px solid var(--jk-rule);
+}
+
+.jk-character-form.jk-npc-form .jk-npc-action > .jk-structured-item-name {
+  flex: 1 1 140px;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.jk-character-form.jk-npc-form .jk-npc-action > span {
+  color: var(--jk-ink-muted);
+  font-size: 11px;
+}

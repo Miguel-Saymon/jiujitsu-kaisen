@@ -3,13 +3,13 @@
     <img
       class="jk-profile-img"
       src="{{actor.img}}"
-      title="{{actor.name}}"
+      alt=""
     >
 
     <button
       type="button"
       class="jk-reset-profile-img"
-      title="Remover imagem personalizada"
+      title="Remover imagem personalizada" aria-label="Remover imagem personalizada"
     >
       <i class="fas fa-trash"></i>
     </button>
@@ -17,97 +17,136 @@
 
   <div class="jk-header-info">
     <h1>
-      <input name="name" type="text" value="{{actor.name}}" placeholder="Nome do personagem" />
+      <input name="name" type="text" value="{{actor.name}}" placeholder="Nome do personagem" aria-label="Nome do personagem" />
     </h1>
 
-    <div class="jk-header-grid">
-      <div class="jk-header-row1">
-        <label class="jk-header-field jk-field-jogador">Jogador
-          <input name="system.info.jogador" type="text" value="{{system.info.jogador}}" />
-        </label>
+    <div class="jk-header-identity">
+      <label class="jk-header-field jk-field-nivel">Nível
+        <div class="jk-level-control jk-header-nivel">
+          <input
+            name="system.info.nivel"
+            type="number"
+            value="{{system.info.nivel}}"
+            readonly
+          />
 
-        <label class="jk-header-field jk-field-origem">Origem
-          <input name="system.info.origem" type="text" value="{{system.info.origem}}" />
-        </label>
+          <button
+            type="button"
+            class="jk-remove-level"
+            title="Remover último nível"
+            aria-label="Remover último nível"
+          ></button>
 
-        <label class="jk-header-field jk-field-especializacao">Especialização
-          <div class="jk-specialization-control">
-            <input
-              type="text"
-              value="{{resumoEspecializacoes}}"
-              readonly
-            />
+          <button
+            type="button"
+            class="jk-add-level"
+            title="Adicionar nível"
+            aria-label="Adicionar nível"
+          ></button>
+        </div>
+      </label>
 
-            <button
-              type="button"
-              class="jk-reset-progression"
-              title="Resetar progressão"
-            >
-              ↺
-            </button>
-          </div>
-        </label>
-
-        <label class="jk-header-field jk-field-tecnica">Técnica
-          <input name="system.info.tecnica" type="text" value="{{system.info.tecnica}}" />
-        </label>
-      </div>
-
-      <div class="jk-header-row2">
-        <label class="jk-header-field jk-field-grau">Grau
-          <select name="system.info.grau">
-            <option value="">Selecione</option>
-            <option value="quarto" {{#if (eq system.info.grau "quarto")}}selected{{/if}}>Quarto Grau</option>
-            <option value="terceiro" {{#if (eq system.info.grau "terceiro")}}selected{{/if}}>Terceiro Grau</option>
-            <option value="segundo" {{#if (eq system.info.grau "segundo")}}selected{{/if}}>Segundo Grau</option>
-            <option value="primeiro" {{#if (eq system.info.grau "primeiro")}}selected{{/if}}>Primeiro Grau</option>
-            <option value="especial" {{#if (eq system.info.grau "especial")}}selected{{/if}}>Grau Especial</option>
-          </select>
-        </label>
-
-        <label class="jk-header-field jk-field-nivel">Nível
-          <div class="jk-level-control jk-header-nivel">
-            <input
-              name="system.info.nivel"
-              type="number"
-              value="{{system.info.nivel}}"
-              readonly
-            />
-
-            <button
-              type="button"
-              class="jk-remove-level"
-              title="Remover último nível"
-            >
-              -
-            </button>
-
-            <button
-              type="button"
-              class="jk-add-level"
-              title="Adicionar nível"
-            >
-              +
-            </button>
-          </div>
-        </label>
-
-        <label class="jk-header-field jk-field-treinamento">Treinamento
-          <span class="jk-header-treinamento">+{{bonusTreino}}</span>
-        </label>
-
-        <label class="jk-header-field jk-field-experiencia">Experiência
-          <input name="system.info.experiencia" type="text" value="{{system.info.experiencia}}" />
-        </label>
-      </div>
+      <label class="jk-header-field jk-field-grau">Grau
+        <select name="system.info.grau">
+          <option value="">Selecione</option>
+          <option value="quarto" {{#if (jkEq system.info.grau "quarto")}}selected{{/if}}>Quarto Grau</option>
+          <option value="terceiro" {{#if (jkEq system.info.grau "terceiro")}}selected{{/if}}>Terceiro Grau</option>
+          <option value="segundo" {{#if (jkEq system.info.grau "segundo")}}selected{{/if}}>Segundo Grau</option>
+          <option value="primeiro" {{#if (jkEq system.info.grau "primeiro")}}selected{{/if}}>Primeiro Grau</option>
+          <option value="especial" {{#if (jkEq system.info.grau "especial")}}selected{{/if}}>Grau Especial</option>
+        </select>
+      </label>
     </div>
   </div>
+
+  <button
+    type="button"
+    class="jk-tema-toggle"
+    data-jk-theme-toggle
+    aria-label="Modo escuro"
+    aria-pressed="{{#if temaFichaEscuro}}true{{else}}false{{/if}}"
+    title="{{#if temaFichaEscuro}}Ativar modo claro{{else}}Ativar modo escuro{{/if}}"
+  >
+    <i class="fas fa-moon" aria-hidden="true"></i>
+    <i class="fas fa-sun" aria-hidden="true"></i>
+  </button>
+
+  <details class="jk-character-details">
+    <summary>Detalhes do personagem</summary>
+    <div class="jk-header-details-grid">
+      <label class="jk-header-field jk-field-jogador">Jogador
+        <input name="system.info.jogador" type="text" value="{{system.info.jogador}}" />
+      </label>
+
+      <label class="jk-header-field jk-field-origem">Origem
+        <input name="system.info.origem" type="text" value="{{system.info.origem}}" />
+      </label>
+
+      <label class="jk-header-field jk-field-especializacao">Especialização
+        <div class="jk-specialization-control">
+          <input
+            type="text"
+            value="{{resumoEspecializacoes}}"
+            readonly
+          />
+
+          <button
+            type="button"
+            class="jk-reset-progression"
+            title="Resetar progressão" aria-label="Resetar progressão"
+          >
+            ↺
+          </button>
+        </div>
+      </label>
+
+      <label class="jk-header-field jk-field-tecnica">Técnica
+        <input name="system.info.tecnica" type="text" value="{{system.info.tecnica}}" />
+      </label>
+
+      <label class="jk-header-field jk-field-treinamento">Treinamento
+        <span class="jk-header-treinamento">+{{bonusTreino}}</span>
+      </label>
+
+      <label class="jk-header-field jk-field-experiencia">Experiência
+        <input name="system.info.experiencia" type="text" value="{{system.info.experiencia}}" />
+      </label>
+    </div>
+    <details class="jk-character-progress-overview">
+      <summary>Criação e progressão</summary>
+      {{#if podeMontarAtributos}}
+        {{#if editable}}<button class="jk-montar-atributos" type="button">Montar atributos</button>{{/if}}
+        <p>Confira origem, treinamentos e equipamentos iniciais antes de jogar. Livro, pp. 22–24.</p>
+      {{/if}}
+      {{#each historicoProgressao}}
+        <details>
+          <summary>Nível {{nivel}} · {{nomeEspecializacao}}{{#if nomeAtributoChave}} · {{nomeAtributoChave}}{{/if}}</summary>
+          <ul>{{#each marcos}}<li>{{this}}</li>{{/each}}</ul>
+          {{#if @root.editable}}
+            {{#if podeDefinirTreinos}}<button type="button" class="jk-escolher-treinos-iniciais">Escolher treinamentos iniciais</button>{{/if}}
+            {{#if primeiraDaEspecializacao}}
+              <button type="button" class="jk-importar-bases-especializacao" data-especializacao="{{especializacao}}">Copiar habilidades-base</button>
+            {{/if}}
+          {{/if}}
+        </details>
+      {{else}}
+        <p>O histórico aparece após adicionar o primeiro nível.</p>
+      {{/each}}
+    </details>
+  </details>
 </header>
 
+{{#if fichaNpc}}
+  <div class="principal jk-npc-status">
+    {{> "systems/jiujitsu-kaisen/templates/partials/recursos-combate.hbs"}}
+  </div>
+{{/if}}
+
 <nav class="sheet-tabs tabs" data-group="primary">
-  <a class="item" data-tab="principal">Principal</a>
+  {{#if fichaNpc}}<a class="item" data-tab="combate">Combate</a>{{/if}}
+  <a class="item" data-tab="principal">{{#if fichaNpc}}Estatísticas{{else}}Principal{{/if}}</a>
   <a class="item" data-tab="tecnicas">Técnicas</a>
-  <a class="item" data-tab="combate">Combate</a>
+  {{#unless fichaNpc}}<a class="item" data-tab="combate">Combate</a>{{/unless}}
   <a class="item" data-tab="treinamentos">Treinamentos</a>
   <a class="item" data-tab="votos">Votos</a>
   <a class="item" data-tab="notas">Notas</a>

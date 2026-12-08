@@ -1,48 +1,51 @@
-/* ==========================
-   Responsividade
-   ========================== */
+/* Os limites acompanham a largura da janela do personagem. */
 
-@media (max-width: 980px) {
-
-  .jiujitsu-kaisen .jk-main-layout {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
-  }
-
-  .jiujitsu-kaisen .jk-left-column,
-  .jiujitsu-kaisen .jk-right-column {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  .jiujitsu-kaisen .jk-info-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
+.jiujitsu-kaisen .jk-character-form .sheet-tabs {
+  flex-wrap: wrap;
 }
 
-@media (max-width: 700px) {
+.jiujitsu-kaisen .jk-character-form :is(.jk-skill-header, .jk-skill-row) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 56px) 16px 16px 38px 34px;
+}
 
-  .jiujitsu-kaisen .jk-header {
-    flex-direction: column;
+.jiujitsu-kaisen .jk-character-form .jk-skill-name {
+  overflow-wrap: anywhere;
+}
+
+.jiujitsu-kaisen .jk-character-form :is(.jk-resistencia-header, .jk-resistencia-row) {
+  grid-template-columns: minmax(0, 1fr) 16px 16px minmax(0, 40px) 44px;
+  column-gap: 6px;
+}
+
+@container jk-character (max-width: 870px) {
+  .jiujitsu-kaisen .jk-main-layout,
+  .jiujitsu-kaisen .jk-tecnicas-workspace {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .jiujitsu-kaisen .jk-header-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .jiujitsu-kaisen .jk-tecnicas-perfil-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@container jk-main-column (max-width: 540px) {
   .jiujitsu-kaisen .jk-top-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .jiujitsu-kaisen .jk-info-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .jiujitsu-kaisen .jk-skill-header,
-  .jiujitsu-kaisen .jk-skill-row {
-    grid-template-columns: 1fr 22px 22px 40px 44px;
+@container jk-character (max-width: 600px) {
+  .jiujitsu-kaisen :is(.jk-tecnicas-inline-fields, .jk-tecnicas-specials-grid) {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@container jk-main-column (max-width: 380px) {
+  .jiujitsu-kaisen .jk-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

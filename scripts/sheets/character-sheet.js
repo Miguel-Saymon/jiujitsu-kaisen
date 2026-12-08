@@ -1,9 +1,10 @@
+import { podeEditarFicha, registrarEdicao } from "../helpers/permissoes.js";
+import { obterChavesConvertidas, filtrarRegistrosLegados } from "../items/colecoes-legadas.js";
+import { registrarGanhosIniciais } from "../listeners/ganhos-iniciais-listener.js";
+import { registrarCriacaoPersonagem } from "../listeners/criacao-listener.js";
+import { obterMarcosProgressao } from "../calculations/criacao.js";
 import { importarItemSoltoNoActor } from "../helpers/structured-item-drop.js";
-import { calcularAtributos } from "../calculations/atributos.js";
-import { calcularPericias } from "../calculations/pericias.js";
-import { calcularCombate } from "../calculations/combate.js";
-import { calcularPerfilTecnicas } from "../calculations/tecnicas.js";
-import { obterOpcoesEspecializacao, personagemEhRestringido } from "../helpers/especializacoes.js";
+import { obterEspecializacao, obterOpcoesEspecializacao, personagemEhRestringido } from "../helpers/especializacoes.js";
 import { registerLevelListener } from "../listeners/level-listener.js";
 import { ATRIBUTOS_LABELS } from "../constants/atributos.js";
 import { calcularEstadoIntegridade } from "../calculations/integridade.js";
@@ -14,20 +15,51 @@ import { registerInitiativeRolls } from "../rolls/initiative-rolls.js";
 import { registerDeathSaveRolls } from "../rolls/death-save-rolls.js";
 import { registerDeathSaveListener } from "../listeners/death-save-listener.js";
 import { registerCombatListener } from "../listeners/combate-listener.js";
-import { calcularDadosVida } from "../calculations/recursos.js";
 import { obterBonusTreino } from "../helpers/proficiencia.js";
 import { prepararTreinamentos } from "../trainings/training-config.js";
-import { calcularBonusTreinamentos, calcularAptidoesEfetivas, calcularRecursosEfetivos } from "../trainings/training-calculations.js";
 import { registerTrainingListener } from "../trainings/training-listener.js";
 import { registerTecnicasListener } from "../listeners/tecnicas-listener.js";
 
-export class JKCharacterSheet extends ActorSheet {
+let temaFichaSessao;
+
+function chaveTemaFicha() {
+  return `jiujitsu-kaisen.tema-ficha.${game.world.id}.${game.user.id}`;
+}
+
+function lerTemaFicha() {
+  if (temaFichaSessao) return temaFichaSessao;
+  try {
+    const salvo = localStorage.getItem(chaveTemaFicha());
+    if (salvo === "dark" || salvo === "light") return salvo;
+  } catch {
+    // O seletor também funciona quando o navegador bloqueia o armazenamento.
+  }
+  return "light";
+}
+
+function alternarTemaFicha(event) {
+  const ficha = event.currentTarget.closest(".jk-character-form");
+  const escuro = ficha.dataset.jkTheme !== "dark";
+  temaFichaSessao = escuro ? "dark" : "light";
+  try {
+    localStorage.setItem(chaveTemaFicha(), temaFichaSessao);
+  } catch {
+    // A preferência ainda fica disponível até recarregar a página.
+  }
+
+  for (const aberta of document.querySelectorAll(".jiujitsu-kaisen.sheet.actor .jk-character-form")) {
+    aberta.dataset.jkTheme = temaFichaSessao;
+    const botao = aberta.querySelector("[data-jk-theme-toggle]");
+    botao?.setAttribute("aria-pressed", String(escuro));
+    botao?.setAttribute("title", escuro ? "Ativar modo claro" : "Ativar modo escuro");
+  }
+}
+
+export class JKCharacterSheet extends foundry.appv1.sheets.ActorSheet {
   async _onDropItem(event, data) {
+    if (!podeEditarFicha(this)) return;
     const criado = await importarItemSoltoNoActor(this.actor, data);
-    if (criado) {
-      this.render(false);
-      return criado;
-    }
+    if (criado || !podeEditarFicha(this)) return criado;
     return super._onDropItem(event, data);
   }
 
@@ -47,40 +79,21 @@ tabs: [
     });
   }
 
-recalcularDadosDerivados() {
-  const system = this.actor.system;
-
-  calcularAtributos(system);
-  calcularPericias(system);
-  aplicarDefesaDeEquipamentos(system, this.actor.items);
-
-  const carga = calcularCargaInventario(this.actor.items, system);
-  calcularCombate(system, {
-    penalidadeDefesa: carga.sobrecarregado ? -5 : 0
-  });
-  calcularDadosVida(system);
-  calcularPerfilTecnicas(system);
-
-  return { carga };
-}
-
-renderPreservandoEstado(html) {
-  const activeTab = this._tabs?.[0]?.active ?? "principal";
-  const body = html?.find?.(".sheet-body")?.[0];
-
-  this._jkDerivedReturnTab = activeTab;
-  this._jkDerivedScrollTop = body?.scrollTop ?? 0;
-  this.render(false);
+atualizarDeslocamentoNaFicha(html) {
+  const base = html.find('[name="system.combate.deslocamento"]').val();
+  const outros = html.find('[name="system.combate.deslocamentoOutros"]').val();
+  html.find(".jk-deslocamento-total").text(this.actor.calcularDeslocamento(base, outros));
 }
 
 getData() {
   const context = super.getData();
 
   context.system = this.actor.system;
+  context.temaFichaEscuro = lerTemaFicha() === "dark";
 
-  const { carga } = this.recalcularDadosDerivados();
+  const { carga, perfilTecnicas, bonusTreinamentos, aptidoesEfetivas, recursosEfetivos } = this.actor.dadosDerivados;
 
-  context.periciasOrdenadas = Object.entries(context.system.pericias ?? {})
+  const periciasOrdenadas = Object.entries(context.system.pericias ?? {})
   .map(([key, pericia]) => ({
     key,
     ...pericia,
@@ -89,6 +102,19 @@ getData() {
   .sort((a, b) =>
     a.nomeExibido.localeCompare(b.nomeExibido, "pt-BR")
   );
+
+  const grupos = { am: [], nz: [] };
+  for (const pericia of periciasOrdenadas) {
+    const nome = pericia.nomeExibido.trim().normalize("NFD");
+    const faixa = /^[N-Z]/i.test(nome) ? "nz" : "am";
+    grupos[faixa].push(pericia);
+  }
+
+  const faixaAtiva = this._jkFaixaPericias ?? "am";
+  context.faixasPericias = [
+    { chave: "am", rotulo: "A–M", ativa: faixaAtiva === "am", pericias: grupos.am },
+    { chave: "nz", rotulo: "N–Z", ativa: faixaAtiva === "nz", pericias: grupos.nz }
+  ];
 
   context.atributosPericia = ATRIBUTOS_LABELS;
 
@@ -102,6 +128,25 @@ getData() {
 context.isRestringido = personagemEhRestringido(
   context.system
 );
+const niveis = context.system.progressao?.niveis ?? [];
+const porEspecializacao = new Map();
+context.historicoProgressao = niveis.map(entrada => {
+  const especializacao = entrada.especializacao;
+  const nivelEspecializacao = (porEspecializacao.get(especializacao) ?? 0) + 1;
+  porEspecializacao.set(especializacao, nivelEspecializacao);
+  return {
+    ...entrada,
+    nomeEspecializacao: obterEspecializacao(especializacao)?.nome ?? especializacao,
+    primeiraDaEspecializacao: nivelEspecializacao === 1,
+    podeDefinirTreinos: Number(entrada.nivel) === 1 && !entrada.treinosIniciaisDefinidos,
+    nomeAtributoChave: ATRIBUTOS_LABELS[entrada.atributoChave ?? entrada.atributoInicial],
+    marcos: obterMarcosProgressao(Number(entrada.nivel), {
+      restringido: context.isRestringido, especializacao, nivelEspecializacao
+    })
+  };
+}).reverse();
+context.podeMontarAtributos = !niveis.length && !(Number(context.system.info?.nivel) > 0);
+
 
 context.nomeRecursoEnergia = context.isRestringido
   ? "Pontos de Estamina"
@@ -113,19 +158,18 @@ context.estadoIntegridade = calcularEstadoIntegridade(
 
 context.bonusTreino = obterBonusTreino(context.system);
 
-const bonusTreinamentos = calcularBonusTreinamentos(context.system);
-context.treinamentos = prepararTreinamentos(context.system);
+context.treinamentos = prepararTreinamentos(context.system, bonusTreinamentos, aptidoesEfetivas);
 context.bonusTreinamentos = bonusTreinamentos;
-context.aptidoesEfetivas = calcularAptidoesEfetivas(context.system, bonusTreinamentos);
-const recursosEfetivos = calcularRecursosEfetivos(context.system, bonusTreinamentos);
+context.aptidoesEfetivas = aptidoesEfetivas;
 context.recursosEfetivos = {
   pvMax: recursosEfetivos.pv.total,
   peMax: recursosEfetivos.pe.total,
   estaminaMax: recursosEfetivos.estamina.total
 };
 
+const chavesConvertidas = obterChavesConvertidas(this.actor.items);
 context.combateHabilidades = prepararListaCombate(
-  context.system.combate?.habilidades,
+  filtrarRegistrosLegados(context.system.combate?.habilidades, "combate.habilidades", chavesConvertidas),
   "habilidade"
 );
 
@@ -141,15 +185,15 @@ context.combateHabilidadesItems = itensEstruturados.habilidadesCombate;
 context.tecnicasAptidoesItems = itensEstruturados.aptidoes;
 context.tecnicasFeiticosItems = itensEstruturados.feiticos;
 
-const aptidoesLista = Array.isArray(context.system.tecnicas?.aptidoesLista)
-  ? context.system.tecnicas.aptidoesLista
-  : [];
+const aptidoesLista = Object.values(filtrarRegistrosLegados(
+  context.system.tecnicas?.aptidoesLista, "tecnicas.aptidoesLista", chavesConvertidas
+));
 context.tecnicasAptidoes = aptidoesLista;
 context.tecnicasTemAptidoes = aptidoesLista.length > 0 || itensEstruturados.aptidoes.length > 0;
 
-const feiticosLista = Array.isArray(context.system.tecnicas?.feiticosLista)
-  ? context.system.tecnicas.feiticosLista
-  : [];
+const feiticosLista = Object.values(filtrarRegistrosLegados(
+  context.system.tecnicas?.feiticosLista, "tecnicas.feiticosLista", chavesConvertidas
+));
 
 const custoPePorNivelFeitico = {
   0: 0,
@@ -178,7 +222,6 @@ context.tecnicasFeiticosItemsGrupos = [0, 1, 2, 3, 4, 5]
 
 context.tecnicasTemFeiticos = context.tecnicasFeiticosGrupos.length > 0 || context.tecnicasFeiticosItemsGrupos.length > 0;
 
-const perfilTecnicas = calcularPerfilTecnicas(context.system);
 const atributoPadraoTecnicas = perfilTecnicas?.atributoPadrao ?? "presenca";
 const atributoOverrideTecnicas = perfilTecnicas?.atributoOverride ?? "";
 const atributoEfetivoTecnicas = perfilTecnicas?.atributoEfetivo ?? atributoPadraoTecnicas;
@@ -200,8 +243,9 @@ context.tecnicasCdTecnica = perfilTecnicas?.cdTecnica ?? 10;
 context.tecnicasCdAmaldicoada = perfilTecnicas?.cdAmaldicoada ?? 10;
 context.tecnicasCdTecnicaOutros = perfilTecnicas?.outrosCdTecnica ?? 0;
 context.tecnicasCdAmaldicoadaOutros = perfilTecnicas?.outrosCdAmaldicoada ?? 0;
-context.tecnicasFeiticosConhecidos = (perfilTecnicas?.feiticosConhecidos ?? 0) + itensEstruturados.feiticos.length;
+context.tecnicasFeiticosConhecidos = feiticosLista.length + itensEstruturados.feiticos.length;
 
+context.cargaAtiva = carga.ativa;
 context.cargaAtual = carga.atual;
 context.cargaLimite = carga.limite;
 context.cargaMaxima = carga.maxima;
@@ -209,18 +253,36 @@ context.cargaPercentual = carga.percentual;
 context.cargaSobrecarregado = carga.sobrecarregado;
 context.cargaImpossivel = carga.impossivel;
 
-context.deslocamentoTotal =
-  (Number(context.system.combate?.deslocamento) || 0) +
-  (Number(context.system.combate?.deslocamentoOutros) || 0) +
-  (Number(bonusTreinamentos.combate?.deslocamento) || 0);
+context.deslocamentoTotal = this.actor.dadosDerivados.deslocamentoTotal;
 
   return context;
 }
 
 activateListeners(html) {
   super.activateListeners(html);
+  html.find("[data-jk-theme-toggle]").on("click", alternarTemaFicha);
 
-    html.find(".jk-reset-profile-img").on("click", async event => {
+  const abasPericias = html.find("[data-jk-skill-range]");
+  const paineisPericias = html.find("[data-jk-skill-panel]");
+  abasPericias.on("click", event => {
+    this._jkFaixaPericias = event.currentTarget.dataset.jkSkillRange;
+    abasPericias.each((_, aba) => {
+      aba.setAttribute("aria-pressed", String(aba.dataset.jkSkillRange === this._jkFaixaPericias));
+    });
+    paineisPericias.each((_, painel) => {
+      painel.hidden = painel.dataset.jkSkillPanel !== this._jkFaixaPericias;
+    });
+  });
+
+  const detalhesPersonagem = html.find(".jk-character-details");
+  if (this._jkDetalhesPersonagemAbertos) {
+    detalhesPersonagem.prop("open", true);
+  }
+  detalhesPersonagem.on("toggle", event => {
+    this._jkDetalhesPersonagemAbertos = event.currentTarget.open;
+  });
+
+    registrarEdicao(this, html, ".jk-reset-profile-img", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -229,7 +291,7 @@ activateListeners(html) {
     });
   });
 
-    html.find(".jk-profile-img").on("click", async event => {
+    registrarEdicao(this, html, ".jk-profile-img", "click", async event => {
     event.preventDefault();
 
     const input = document.createElement("input");
@@ -256,6 +318,7 @@ activateListeners(html) {
       const reader = new FileReader();
 
       reader.onload = async readerEvent => {
+        if (!podeEditarFicha(this)) return;
         const base64 = readerEvent.target.result;
 
         await this.actor.update({
@@ -284,32 +347,22 @@ activateListeners(html) {
   registerInitiativeRolls(this, html);
   registerDeathSaveRolls(this, html);
   registerLevelListener(this, html);
+  registrarCriacaoPersonagem(this, html);
+  registrarGanhosIniciais(this, html);
   registerAttributeListener(this, html);
   registerDeathSaveListener(this, html);
   registerCombatListener(this, html);
   registerTrainingListener(this, html);
   registerTecnicasListener(this, html);
 
-  const atualizarDeslocamentoTotal = () => {
-    const base = Number(html.find('[name="system.combate.deslocamento"]').val()) || 0;
-    const outros = Number(html.find('[name="system.combate.deslocamentoOutros"]').val()) || 0;
-    const treino = Number(calcularBonusTreinamentos(this.actor.system).combate?.deslocamento) || 0;
-    html.find('.jk-deslocamento-total').text(base + outros + treino);
-  };
-
   html.find('[name="system.combate.deslocamento"], [name="system.combate.deslocamentoOutros"]')
-    .on('input', atualizarDeslocamentoTotal);
+    .on("input", () => this.atualizarDeslocamentoNaFicha(html));
 
-  const returnTab = this._jkDerivedReturnTab ?? this._jkTrainingReturnTab ?? this._jkTecnicasReturnTab;
+  const returnTab = this._jkTrainingReturnTab ?? this._jkTecnicasReturnTab;
   if (returnTab) {
-    const scrollTop = this._jkDerivedReturnTab
-      ? (this._jkDerivedScrollTop ?? 0)
-      : this._jkTrainingReturnTab
-        ? (this._jkTrainingScrollTop ?? 0)
-        : (this._jkTecnicasScrollTop ?? 0);
-
-    this._jkDerivedReturnTab = null;
-    this._jkDerivedScrollTop = null;
+    const scrollTop = this._jkTrainingReturnTab
+      ? (this._jkTrainingScrollTop ?? 0)
+      : (this._jkTecnicasScrollTop ?? 0);
     this._jkTrainingReturnTab = null;
     this._jkTrainingScrollTop = null;
     this._jkTecnicasReturnTab = null;
@@ -359,26 +412,6 @@ function capitalizarInicial(valor) {
   return texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
 }
 
-function aplicarDefesaDeEquipamentos(system, items) {
-  const defesa = calcularDefesaEquipamentosAtivos(items);
-  foundry.utils.setProperty(system, "combate.defesa.equipamentos", defesa);
-}
-
-function calcularDefesaEquipamentosAtivos(items) {
-  let total = 0;
-
-  for (const item of items ?? []) {
-    const system = item.system ?? {};
-    const categoria = ["arma", "equipamento", "consumivel", "tesouro"].includes(item.type) ? item.type : system.categoria ?? "";
-
-    if (categoria !== "equipamento" || !system.equipado) continue;
-
-    total += Number(system.equipamento?.defesa) || 0;
-  }
-
-  return total;
-}
-
 function prepararItensCombate(items) {
   const listas = {
     ataques: [],
@@ -407,6 +440,7 @@ function prepararItensCombate(items) {
     };
 
     if (categoria === "arma") {
+      listas.equipamentos.push({ ...base, tipo: "Arma", defesa: "—" });
       listas.ataques.push({
         ...base,
         bonus: system.arma?.ataque?.bonus ?? "",
@@ -512,44 +546,6 @@ function formatarCategoriaHabilidade(categoria) {
     melhoria: "Melhoria",
     outra: "Outra"
   })[categoria] ?? "Outra";
-}
-
-function calcularCargaInventario(items, system) {
-  let atual = 0;
-
-  for (const item of items ?? []) {
-    const categoria = ["arma", "equipamento", "consumivel", "tesouro"].includes(item.type)
-      ? item.type
-      : item.system?.categoria;
-    if (!["arma", "equipamento", "consumivel", "tesouro"].includes(categoria)) continue;
-
-    const peso = Math.max(0, Number(item.system?.espacos) || 0);
-    const quantidadeFonte = item.system?.quantidade;
-    const quantidadeRaw = Number(quantidadeFonte);
-    const quantidade = quantidadeFonte === null || quantidadeFonte === undefined || quantidadeFonte === ""
-      ? 1
-      : (Number.isFinite(quantidadeRaw) ? Math.max(0, quantidadeRaw) : 1);
-    atual += peso * quantidade;
-  }
-
-  const modForca = Number(system.atributos?.forca?.mod) || 0;
-  const limite = Math.max(0, 8 + (2 * modForca));
-  const maxima = limite * 2;
-  const basePercentual = maxima > 0 ? (atual / maxima) * 100 : (atual > 0 ? 100 : 0);
-
-  return {
-    atual: formatarCarga(atual),
-    limite: formatarCarga(limite),
-    maxima: formatarCarga(maxima),
-    percentual: Math.min(100, Math.max(0, basePercentual)).toFixed(2),
-    sobrecarregado: atual > limite,
-    impossivel: atual > maxima
-  };
-}
-
-function formatarCarga(valor) {
-  const numero = Number(valor) || 0;
-  return Number.isInteger(numero) ? numero : Number(numero.toFixed(2));
 }
 
 function formatarCriticoArma(critico) {

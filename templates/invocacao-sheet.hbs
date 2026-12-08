@@ -1,297 +1,370 @@
 <form class="{{cssClass}} jk-invocacao" autocomplete="off">
-  <header class="jk-invocacao-header">
-    <div class="jk-invocacao-imagem-wrap">
-      <img
-        class="jk-invocacao-imagem"
-        src="{{actor.img}}"
-        data-edit="img"
-        title="Clique para alterar a imagem"
-        alt="{{actor.name}}"
-      />
+  <header class="jk-invocacao-masthead">
+    <img class="jk-invocacao-imagem" src="{{actor.img}}" data-edit="img" title="Alterar retrato" alt="" />
+
+    <div class="jk-invocacao-identidade">
+      <h1><input name="name" type="text" value="{{actor.name}}" placeholder="Nome da invocação" aria-label="Nome da invocação" /></h1>
+      <div class="jk-invocacao-classificacao">
+        <label class="jk-invocacao-field">Grau
+          <select name="system.grau">
+            <option value="">Não definido</option>
+            <option value="4" {{#if (jkEq system.grau "4")}}selected{{/if}}>Quarto Grau</option>
+            <option value="3" {{#if (jkEq system.grau "3")}}selected{{/if}}>Terceiro Grau</option>
+            <option value="2" {{#if (jkEq system.grau "2")}}selected{{/if}}>Segundo Grau</option>
+            <option value="1" {{#if (jkEq system.grau "1")}}selected{{/if}}>Primeiro Grau</option>
+            <option value="especial" {{#if (jkEq system.grau "especial")}}selected{{/if}}>Grau Especial</option>
+          </select>
+        </label>
+        <label class="jk-invocacao-field">Tipo
+          <select name="system.montagem.tipo">
+            <option value="">Não definido</option>
+            {{selectOptions tiposInvocacao selected=system.montagem.tipo}}
+          </select>
+        </label>
+      </div>
     </div>
 
-    <div class="jk-invocacao-header-info">
-      <input
-        class="jk-invocacao-nome"
-        name="name"
-        type="text"
-        value="{{actor.name}}"
-        placeholder="Nome da Invocação"
-      />
-
-      <label class="jk-invocacao-grau">
-        <span>Grau da Invocação</span>
-        <select name="system.grau">
-          <option value="" {{#unless system.grau}}selected{{/unless}}>—</option>
-          <option value="4" {{#if (eq system.grau "4")}}selected{{/if}}>Quarto Grau</option>
-          <option value="3" {{#if (eq system.grau "3")}}selected{{/if}}>Terceiro Grau</option>
-          <option value="2" {{#if (eq system.grau "2")}}selected{{/if}}>Segundo Grau</option>
-          <option value="1" {{#if (eq system.grau "1")}}selected{{/if}}>Primeiro Grau</option>
-          <option value="especial" {{#if (eq system.grau "especial")}}selected{{/if}}>Grau Especial</option>
-        </select>
+    <div class="jk-invocacao-status" aria-label="Estado da invocação">
+      <section class="jk-invocacao-status-card jk-invocacao-status-pv">
+        <h2>Pontos de Vida</h2>
+        <div class="jk-invocacao-pv-values">
+          <input name="system.recursos.pv.atual" type="number" value="{{system.recursos.pv.atual}}" aria-label="PV atuais" />
+          <span>/</span>
+          <input name="system.recursos.pv.max" type="number" value="{{system.recursos.pv.max}}" aria-label="PV máximos" />
+        </div>
+      </section>
+      <label class="jk-invocacao-status-card">Defesa
+        <input name="system.defesa" type="number" value="{{system.defesa}}" />
       </label>
+      <label class="jk-invocacao-status-card">Deslocamento
+        <span class="jk-invocacao-unit"><input name="system.deslocamento" type="number" step="any" value="{{system.deslocamento}}" /> m</span>
+      </label>
+      <section class="jk-invocacao-status-card">
+        <h2>Invocar</h2>
+        <span class="jk-invocacao-cost">{{#if referenciaGrau}}{{custoInvocacao}} <small>PE</small>{{else}}—{{/if}}</span>
+      </section>
     </div>
   </header>
 
-  <nav class="jk-invocacao-tabs sheet-tabs tabs" data-group="primary">
-    <a class="item" data-tab="principal">Principal</a>
-    <a class="item" data-tab="pericias">Perícias</a>
+  <nav class="jk-invocacao-tabs sheet-tabs tabs" data-group="primary" aria-label="Ficha de invocação">
+    <a class="item" data-tab="principal">Combate</a>
+    <a class="item" data-tab="pericias">Testes</a>
+    <a class="item" data-tab="caracteristicas">Características</a>
+    <a class="item" data-tab="montagem">Montagem</a>
   </nav>
 
   <section class="jk-invocacao-sheet-body">
-    <div class="tab" data-group="primary" data-tab="principal">
-
-      <section class="jk-invocacao-card jk-invocacao-informacoes">
-        <h2>Informações</h2>
-
-        <div class="jk-invocacao-info-grid">
-          <div class="jk-invocacao-info-card jk-invocacao-pv-card">
-            <span class="jk-invocacao-info-label">Pontos de Vida</span>
-            <div class="jk-invocacao-pv-values">
-              <label>
-                <small>Atual</small>
-                <input name="system.recursos.pv.atual" type="number" value="{{system.recursos.pv.atual}}" />
-              </label>
-              <b>/</b>
-              <label>
-                <small>Máx.</small>
-                <input name="system.recursos.pv.max" type="number" value="{{system.recursos.pv.max}}" />
-              </label>
+    <div class="tab jk-invocacao-combate" data-group="primary" data-tab="principal">
+      <section class="jk-invocacao-card jk-invocacao-primary-panel">
+        <header class="jk-invocacao-card-header">
+          <h2>Ataques</h2>
+          {{#if editable}}
+            <button class="jk-invocacao-add-acao" type="button" data-kind="ataque"><i class="fas fa-plus" aria-hidden="true"></i> Novo ataque</button>
+          {{/if}}
+        </header>
+        <div class="jk-invocacao-action-list">
+          {{#each invocacaoAtaques}}
+            <div class="jk-invocacao-attack-row" data-item-id="{{id}}">
+              {{#if @root.editable}}
+                <span class="jk-invocacao-drag-handle jk-invocacao-drag-ataque" draggable="true" title="Reordenar ataque"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>
+              {{/if}}
+              <div class="jk-invocacao-entry-info">
+                <button class="jk-invocacao-name-button jk-invocacao-attack-name" type="button" data-item-id="{{id}}" title="Abrir ataque">{{nome}}</button>
+                <dl class="jk-invocacao-entry-stats">
+                  <div><dt>Dano</dt><dd>{{dano}}</dd></div>
+                  <div><dt>Crítico</dt><dd>{{critico}}</dd></div>
+                  {{#if alcance}}<div><dt>Alcance</dt><dd>{{alcance}}</dd></div>{{/if}}
+                </dl>
+              </div>
+              <div class="jk-invocacao-action-controls">
+                <button type="button" class="jk-invocacao-roll-ataque" data-item-id="{{id}}" aria-label="Rolar {{nome}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> Rolar</button>
+                {{#if @root.editable}}
+                  <button type="button" class="jk-invocacao-remove-ataque jk-invocacao-icon" data-item-id="{{id}}" title="Remover ataque" aria-label="Remover {{nome}}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                {{/if}}
+              </div>
             </div>
-          </div>
-
-          <label class="jk-invocacao-info-card">
-            <span class="jk-invocacao-info-label">Defesa</span>
-            <input name="system.defesa" type="number" value="{{system.defesa}}" />
-          </label>
-
-          <label class="jk-invocacao-info-card">
-            <span class="jk-invocacao-info-label">Deslocamento</span>
-            <input name="system.deslocamento" type="number" value="{{system.deslocamento}}" />
-          </label>
+          {{else}}
+            <p class="jk-invocacao-action-empty">Nenhum ataque rolável cadastrado.</p>
+          {{/each}}
         </div>
       </section>
 
-      <div class="jk-invocacao-principal-grid">
-        <div class="jk-invocacao-left-column">
-          <section class="jk-invocacao-card jk-invocacao-atributos">
-            <h2>Atributos</h2>
-
-            <div class="jk-invocacao-table-head">
-              <span>Atributo</span><span>Valor</span><span>Modificador</span>
-            </div>
-
-            {{#each atributosInvocacao}}
-              <div class="jk-invocacao-atributo-row">
-                <span>{{nome}}</span>
-                <input name="system.atributos.{{key}}.valor" type="number" value="{{valor}}" />
-                <strong>{{modificador}}</strong>
-              </div>
-            {{/each}}
-          </section>
-
-          <section class="jk-invocacao-card jk-invocacao-caracteristicas">
-            <h2>Características</h2>
-            <textarea
-              name="system.caracteristicas"
-              placeholder="Características da invocação..."
-            >{{system.caracteristicas}}</textarea>
-          </section>
+      <section class="jk-invocacao-card">
+        <header class="jk-invocacao-card-header">
+          <h2>Ações</h2>
+          {{#if editable}}
+            <button class="jk-invocacao-add-acao" type="button" data-kind="acao"><i class="fas fa-plus" aria-hidden="true"></i> Nova ação</button>
+          {{/if}}
+        </header>
+        <div class="jk-invocacao-action-grid">
+          {{#each gruposAcoesInvocacao}}
+            <section class="jk-invocacao-action-group">
+              <h3>{{nome}}</h3>
+              {{#each entradas}}
+                <div class="jk-invocacao-document-row">
+                  <div class="jk-invocacao-entry-info">
+                    <button class="jk-invocacao-name-button jk-invocacao-edit-structured" type="button" data-item-id="{{id}}">{{nome}}</button>
+                    <dl class="jk-invocacao-entry-stats">
+                      {{#if execucao}}<div><dt>Execução</dt><dd>{{execucao}}</dd></div>{{/if}}
+                      {{#if custo}}<div><dt>Custo</dt><dd>{{custo}}</dd></div>{{/if}}
+                      {{#if alcance}}<div><dt>Alcance</dt><dd>{{alcance}}</dd></div>{{/if}}
+                    </dl>
+                  </div>
+                  <div class="jk-invocacao-action-controls">
+                    <button type="button" class="jk-invocacao-chat-structured jk-invocacao-icon" data-item-id="{{id}}" title="Enviar ao chat" aria-label="Enviar {{nome}} ao chat"><i class="fas fa-comment" aria-hidden="true"></i></button>
+                    {{#if @root.editable}}
+                      <button type="button" class="jk-invocacao-remove-structured jk-invocacao-icon" data-item-id="{{id}}" title="Remover ação" aria-label="Remover {{nome}}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    {{/if}}
+                  </div>
+                </div>
+              {{/each}}
+            </section>
+          {{else}}
+            <p class="jk-invocacao-action-empty">Nenhuma ação cadastrada.</p>
+          {{/each}}
         </div>
+        <label class="jk-invocacao-field jk-invocacao-notas">Notas de ações e prejuízo por múltiplos auxílios <small>Livro, p. 270</small>
+          <textarea name="system.acoes" rows="3">{{system.acoes}}</textarea>
+        </label>
+      </section>
 
-        <section class="jk-invocacao-card jk-invocacao-acoes-card">
-          <div class="jk-invocacao-card-header">
-            <h2>Ações</h2>
-            <button type="button" class="jk-invocacao-add-acao" title="Criar nova ação">
-              <i class="fas fa-plus"></i>
-            </button>
-          </div>
+      {{#if invocacaoAcoesLegadas.length}}
+        <section class="jk-invocacao-card jk-invocacao-legacy-actions">
+          <h3 class="jk-invocacao-action-group-title">Ações antigas · somente leitura</h3>
+          {{#each invocacaoAcoesLegadas}}
+            <details>
+              <summary>{{nome}}{{#if tipo}} <span>({{tipo}})</span>{{/if}}</summary>
+              {{#if execucao}}<p><strong>Execução</strong> {{execucao}}</p>{{/if}}
+              {{#if descricao}}<p class="jk-invocacao-legacy-description">{{descricao}}</p>{{/if}}
+              <details>
+                <summary>Dados do registro</summary>
+                <pre>{{dados}}</pre>
+              </details>
+            </details>
+          {{/each}}
+        </section>
+      {{/if}}
+    </div>
 
-          <div class="jk-invocacao-action-group jk-invocacao-action-group--attack">
-            <div class="jk-invocacao-action-group-title">
-              <span>Ataques</span>
-            </div>
-
-            <div class="jk-invocacao-attack-head">
-              <span></span><span>Nome</span><span>Dano</span><span>Crítico</span><span>Ações</span>
-            </div>
-
-            <div class="jk-invocacao-action-list">
-              {{#each invocacaoAtaques}}
-                <div class="jk-invocacao-attack-row" data-item-id="{{id}}">
-                  <span class="jk-invocacao-drag-handle jk-invocacao-drag-ataque" draggable="true" title="Reorganizar">
-                    <i class="fas fa-grip-vertical"></i>
-                  </span>
-
-                  <button
-                    type="button"
-                    class="jk-invocacao-name-button jk-invocacao-attack-name"
-                    data-item-id="{{id}}"
-                    title="Editar Ataque"
-                  >{{nome}}</button>
-
-                  <span>{{dano}}</span>
-                  <span>{{critico}}</span>
-
-                  <div class="jk-invocacao-action-controls">
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-roll-ataque"
-                      data-item-id="{{id}}"
-                      title="Rolar Ataque"
-                    ><i class="fas fa-dice-d20"></i></button>
-
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-edit-ataque"
-                      data-item-id="{{id}}"
-                      title="Editar Ataque"
-                    ><i class="fas fa-pencil-alt"></i></button>
-
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-remove-ataque"
-                      data-item-id="{{id}}"
-                      title="Remover Ataque"
-                    ><i class="fas fa-times"></i></button>
-                  </div>
-                </div>
-              {{else}}
-                <div class="jk-invocacao-action-empty">Nenhum ataque.</div>
+    <div class="tab" data-group="primary" data-tab="pericias">
+      <p class="jk-invocacao-tab-note">Nas perícias, os dados do controlador em Montagem somam os bônus da p. 262. Ataques e Resistências usam os ajustes manuais. <span>Livro, p. 262.</span></p>
+      <div class="jk-invocacao-testes-grid">
+        <section class="jk-invocacao-card jk-invocacao-resistencias">
+          <h2>Testes de resistência</h2>
+          <label class="jk-invocacao-field jk-invocacao-training-select">Resistência treinada
+            <select name="system.montagem.resistenciaTreinada">
+              <option value="">Não definida</option>
+              {{#each resistenciasInvocacao}}
+                {{#if podeTreinar}}
+                  <option value="{{key}}" {{#if (jkEq ../system.montagem.resistenciaTreinada key)}}selected{{/if}}>{{nome}}</option>
+                {{/if}}
               {{/each}}
-            </div>
+            </select>
+          </label>
+
+          <div class="jk-invocacao-resistencia-head">
+            <span>Teste</span><span>Atr.</span><span>Outros</span><span>Total</span>
           </div>
 
-          <div class="jk-invocacao-action-group jk-invocacao-action-group--generic">
-            <div class="jk-invocacao-action-group-title"><span>Ações</span></div>
-            <div class="jk-invocacao-hability-head"><span></span><span>Nome</span><span>Tipo</span><span>Ações</span></div>
-            <div class="jk-invocacao-action-list">
-              {{#each invocacaoAcoes}}
-                <div class="jk-invocacao-hability-row" data-item-id="{{id}}"><span class="jk-invocacao-drag-handle"><i class="fas fa-cube"></i></span><button type="button" class="jk-invocacao-name-button jk-invocacao-edit-structured" data-item-id="{{id}}">{{nome}}</button><span class="jk-invocacao-execucao">{{tipo}}</span><div class="jk-invocacao-action-controls"><button type="button" class="jk-invocacao-row-action jk-invocacao-chat-structured" data-item-id="{{id}}" title="Enviar ao chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-invocacao-row-action jk-invocacao-edit-structured" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-invocacao-row-action jk-invocacao-remove-structured" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div></div>
-              {{else}}<div class="jk-invocacao-action-empty">Nenhuma ação.</div>{{/each}}
+          {{#each resistenciasInvocacao}}
+            <div class="jk-invocacao-resistencia-row">
+              <button type="button" class="jk-invocacao-resistencia-nome jk-invocacao-roll-resistencia" data-resistance-key="{{key}}" data-resistance-name="{{nome}}" data-bonus="{{total}}" title="Rolar 1d20 + {{numberFormat total sign=true}}">{{nome}}</button>
+              <span class="jk-invocacao-resistencia-atributo">{{atributoLabel}}</span>
+                <input
+                name="system.testesResistencia.{{key}}.outros"
+                type="number"
+                value="{{outros}}"
+              />
+              <strong class="jk-invocacao-resistencia-total">{{numberFormat total sign=true}}</strong>
             </div>
+          {{/each}}
+        </section>
+
+        <section class="jk-invocacao-card jk-invocacao-pericias">
+          <h2>Perícias</h2>
+
+          <div class="jk-invocacao-pericia-head">
+            <span>Perícia</span><span>Atr.</span><span title="Treinada">Tr.</span><span>Outros</span><span>Total</span>
           </div>
 
-          <div class="jk-invocacao-action-group jk-invocacao-action-group--hability">
-            <div class="jk-invocacao-action-group-title">
-              <span>Habilidades</span>
+          {{#each periciasInvocacao}}
+            <div class="jk-invocacao-pericia-row" data-skill-key="{{key}}">
+              <span class="jk-invocacao-pericia-nome">
+                <button type="button" class="jk-invocacao-roll-pericia" data-skill-key="{{key}}" data-skill-name="{{nome}}" data-bonus="{{bonus}}" title="Rolar 1d20 + {{numberFormat bonus sign=true}}">{{nome}}</button>
+                {{#if customizavel}}
+                  <input
+                    class="jk-invocacao-pericia-custom"
+                    name="system.pericias.{{dataPath}}.customNome"
+                    type="text"
+                    value="{{customNome}}"
+                    placeholder="..."
+                  />
+                {{/if}}
+              </span>
+
+              <select name="system.pericias.{{dataPath}}.atributo" aria-label="Atributo de {{nome}}">
+                <option value="forca" {{#if (jkEq atributo "forca")}}selected{{/if}}>FOR</option>
+                <option value="destreza" {{#if (jkEq atributo "destreza")}}selected{{/if}}>DES</option>
+                <option value="constituicao" {{#if (jkEq atributo "constituicao")}}selected{{/if}}>CON</option>
+                <option value="inteligencia" {{#if (jkEq atributo "inteligencia")}}selected{{/if}}>INT</option>
+                <option value="sabedoria" {{#if (jkEq atributo "sabedoria")}}selected{{/if}}>SAB</option>
+                <option value="presenca" {{#if (jkEq atributo "presenca")}}selected{{/if}}>PRE</option>
+              </select>
+
+              {{#if customizavel}}
+              <span class="jk-invocacao-untrained" title="Ofício não pode ser treinado por padrão">—</span>
+            {{else}}
+              <input type="checkbox" name="system.montagem.periciasTreinadas.{{key}}" {{checked treinada}} aria-label="{{nome}} treinada" />
+            {{/if}}
+            <input name="system.pericias.{{dataPath}}.outros" type="number" value="{{outros}}" aria-label="Outros bônus de {{nome}}" />
+              <strong>{{numberFormat bonus sign=true}}</strong>
             </div>
-
-            <div class="jk-invocacao-hability-head">
-              <span></span><span>Nome</span><span>Execução</span><span>Ações</span>
-            </div>
-
-            <div class="jk-invocacao-action-list">
-              {{#each invocacaoHabilidadesItems}}
-                <div class="jk-invocacao-hability-row" data-item-id="{{id}}"><span class="jk-invocacao-drag-handle"><i class="fas fa-cube"></i></span><button type="button" class="jk-invocacao-name-button jk-invocacao-edit-structured" data-item-id="{{id}}">{{nome}}</button><span class="jk-invocacao-execucao">{{execucao}}</span><div class="jk-invocacao-action-controls"><button type="button" class="jk-invocacao-row-action jk-invocacao-chat-structured" data-item-id="{{id}}" title="Enviar ao chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-invocacao-row-action jk-invocacao-edit-structured" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-invocacao-row-action jk-invocacao-remove-structured" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div></div>
-              {{/each}}
-              {{#each invocacaoHabilidades}}
-                <div class="jk-invocacao-hability-row" data-id="{{id}}">
-                  <span class="jk-invocacao-drag-handle jk-invocacao-drag-habilidade" draggable="true" data-id="{{id}}" title="Reorganizar">
-                    <i class="fas fa-grip-vertical"></i>
-                  </span>
-
-                  <button
-                    type="button"
-                    class="jk-invocacao-name-button jk-invocacao-hability-name"
-                    data-id="{{id}}"
-                    title="Editar Habilidade"
-                  >{{nome}}</button>
-
-                  <span class="jk-invocacao-execucao">{{execucao}}</span>
-
-                  <div class="jk-invocacao-action-controls">
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-chat-habilidade"
-                      data-id="{{id}}"
-                      title="Enviar Habilidade ao chat"
-                    ><i class="fas fa-comment"></i></button>
-
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-edit-habilidade"
-                      data-id="{{id}}"
-                      title="Editar Habilidade"
-                    ><i class="fas fa-pencil-alt"></i></button>
-
-                    <button
-                      type="button"
-                      class="jk-invocacao-row-action jk-invocacao-remove-habilidade"
-                      data-id="{{id}}"
-                      title="Remover Habilidade"
-                    ><i class="fas fa-times"></i></button>
-                  </div>
-                </div>
-              {{/each}}
-              {{#unless invocacaoTemHabilidades}}<div class="jk-invocacao-action-empty">Nenhuma habilidade.</div>{{/unless}}
-            </div>
-          </div>
+          {{/each}}
         </section>
       </div>
     </div>
 
-    <div class="tab" data-group="primary" data-tab="pericias">
-      <section class="jk-invocacao-card jk-invocacao-resistencias">
-        <h2>Testes de Resistência</h2>
-
-        <div class="jk-invocacao-resistencia-head">
-          <span>Teste</span><span>Atr.</span><span>Mod.</span><span>Outros</span><span>Total</span>
-        </div>
-
-        {{#each resistenciasInvocacao}}
-          <div class="jk-invocacao-resistencia-row">
-            <button type="button" class="jk-invocacao-resistencia-nome jk-invocacao-roll-resistencia" data-resistance-key="{{key}}" data-resistance-name="{{nome}}" data-bonus="{{total}}" title="Rolar 1d20 + {{numberFormat total sign=true}}">{{nome}}</button>
-            <span class="jk-invocacao-resistencia-atributo">{{atributoLabel}}</span>
-            <span class="jk-invocacao-resistencia-modificador">{{numberFormat modificador sign=true}}</span>
-            <input
-              name="system.testesResistencia.{{key}}.outros"
-              type="number"
-              value="{{outros}}"
-            />
-            <strong class="jk-invocacao-resistencia-total">{{numberFormat total sign=true}}</strong>
-          </div>
-        {{/each}}
-      </section>
-
-      <section class="jk-invocacao-card jk-invocacao-pericias">
-        <h2>Perícias</h2>
-
-        <div class="jk-invocacao-pericia-head">
-          <span>Nome</span><span>Atributo</span><span>Outros</span><span>Bônus</span>
-        </div>
-
-        {{#each periciasInvocacao}}
-          <div class="jk-invocacao-pericia-row" data-skill-key="{{key}}">
-            <span class="jk-invocacao-pericia-nome">
-              <button type="button" class="jk-invocacao-roll-pericia" data-skill-key="{{key}}" data-skill-name="{{nome}}" data-bonus="{{bonus}}" title="Rolar 1d20 + {{numberFormat bonus sign=true}}">{{nome}}</button>
-              {{#if customizavel}}
-                <input
-                  class="jk-invocacao-pericia-custom"
-                  name="system.pericias.{{dataPath}}.customNome"
-                  type="text"
-                  value="{{customNome}}"
-                  placeholder="..."
-                />
+    <div class="tab" data-group="primary" data-tab="caracteristicas">
+      <section class="jk-invocacao-card jk-invocacao-primary-panel">
+        <header class="jk-invocacao-card-header">
+          <h2>Características</h2>
+          {{#if editable}}
+            <button class="jk-invocacao-add-acao" type="button" data-kind="caracteristica"><i class="fas fa-plus" aria-hidden="true"></i> Nova característica</button>
+          {{/if}}
+        </header>
+        {{#each caracteristicasInvocacao}}
+          <div class="jk-invocacao-document-row">
+            <button class="jk-invocacao-name-button jk-invocacao-edit-structured" type="button" data-item-id="{{id}}">{{nome}}</button>
+            <div class="jk-invocacao-action-controls">
+              <button type="button" class="jk-invocacao-chat-structured jk-invocacao-icon" data-item-id="{{id}}" title="Enviar ao chat" aria-label="Enviar {{nome}} ao chat"><i class="fas fa-comment" aria-hidden="true"></i></button>
+              {{#if @root.editable}}
+                <button type="button" class="jk-invocacao-remove-structured jk-invocacao-icon" data-item-id="{{id}}" title="Remover característica" aria-label="Remover {{nome}}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
               {{/if}}
-            </span>
-
-            <select name="system.pericias.{{dataPath}}.atributo">
-              <option value="forca" {{#if (eq atributo "forca")}}selected{{/if}}>FOR</option>
-              <option value="destreza" {{#if (eq atributo "destreza")}}selected{{/if}}>DES</option>
-              <option value="constituicao" {{#if (eq atributo "constituicao")}}selected{{/if}}>CON</option>
-              <option value="inteligencia" {{#if (eq atributo "inteligencia")}}selected{{/if}}>INT</option>
-              <option value="sabedoria" {{#if (eq atributo "sabedoria")}}selected{{/if}}>SAB</option>
-              <option value="presenca" {{#if (eq atributo "presenca")}}selected{{/if}}>PRE</option>
-            </select>
-
-            <input name="system.pericias.{{dataPath}}.outros" type="number" value="{{outros}}" />
-            <strong>{{numberFormat bonus sign=true}}</strong>
+            </div>
           </div>
+        {{else}}
+          <p class="jk-invocacao-action-empty">Nenhuma característica cadastrada.</p>
         {{/each}}
+        <label class="jk-invocacao-field jk-invocacao-notas">Anotações de características
+          <textarea name="system.caracteristicas" rows="4">{{system.caracteristicas}}</textarea>
+        </label>
       </section>
+
+      {{#if mostrarHabilidades}}
+        <section class="jk-invocacao-card">
+          <header class="jk-invocacao-card-header">
+            <h2>Habilidades</h2>
+            {{#if editable}}
+              <button type="button" class="jk-invocacao-add-acao" data-kind="habilidade"><i class="fas fa-plus" aria-hidden="true"></i> Nova habilidade</button>
+            {{/if}}
+          </header>
+          <div class="jk-invocacao-action-list">
+            {{#each invocacaoHabilidadesItems}}
+              <div class="jk-invocacao-hability-row" data-item-id="{{id}}">
+                <div class="jk-invocacao-entry-info">
+                  <button class="jk-invocacao-name-button jk-invocacao-edit-structured" type="button" data-item-id="{{id}}">{{nome}}</button>
+                  {{#if execucao}}<small>{{execucao}}</small>{{/if}}
+                </div>
+                <div class="jk-invocacao-action-controls">
+                  <button type="button" class="jk-invocacao-chat-structured jk-invocacao-icon" data-item-id="{{id}}" title="Enviar ao chat" aria-label="Enviar {{nome}} ao chat"><i class="fas fa-comment" aria-hidden="true"></i></button>
+                  {{#if @root.editable}}
+                    <button type="button" class="jk-invocacao-remove-structured jk-invocacao-icon" data-item-id="{{id}}" title="Remover habilidade" aria-label="Remover {{nome}}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                  {{/if}}
+                </div>
+              </div>
+            {{/each}}
+          </div>
+          <div class="jk-invocacao-action-list">
+            {{#each invocacaoHabilidades}}
+              <div class="jk-invocacao-hability-row" data-id="{{id}}">
+                {{#if @root.editable}}
+                  <span class="jk-invocacao-drag-handle jk-invocacao-drag-habilidade" draggable="true" data-id="{{id}}" title="Reordenar habilidade"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>
+                {{/if}}
+                <div class="jk-invocacao-entry-info">
+                  <button class="jk-invocacao-name-button jk-invocacao-hability-name" type="button" data-id="{{id}}">{{nome}}</button>
+                  {{#if execucao}}<small>{{execucao}}</small>{{/if}}
+                </div>
+                <div class="jk-invocacao-action-controls">
+                  <button type="button" class="jk-invocacao-chat-habilidade jk-invocacao-icon" data-id="{{id}}" title="Enviar ao chat" aria-label="Enviar {{nome}} ao chat"><i class="fas fa-comment" aria-hidden="true"></i></button>
+                  {{#if @root.editable}}
+                    <button type="button" class="jk-invocacao-remove-habilidade jk-invocacao-icon" data-id="{{id}}" title="Remover habilidade" aria-label="Remover {{nome}}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                  {{/if}}
+                </div>
+              </div>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+    </div>
+
+    <div class="tab" data-group="primary" data-tab="montagem">
+      <div class="jk-invocacao-montagem-grid">
+        <section class="jk-invocacao-card jk-invocacao-atributos">
+          <h2>Atributos</h2>
+
+          <div class="jk-invocacao-table-head">
+            <span>Atributo</span><span>Valor</span><span>Modificador</span>
+          </div>
+
+          {{#each atributosInvocacao}}
+            <div class="jk-invocacao-atributo-row">
+              <span>{{nome}}</span>
+              <input name="system.atributos.{{key}}.valor" type="number" value="{{valor}}" aria-label="{{nome}}" />
+              <strong>{{numberFormat modificador sign=true}}</strong>
+            </div>
+          {{/each}}
+        </section>
+
+        <section class="jk-invocacao-card jk-invocacao-creation">
+          <h2>Vínculo e custo</h2>
+          <label class="jk-invocacao-field">Intermediário <small>Livro, p. 259</small>
+            <input name="system.montagem.intermediario" type="text" value="{{system.montagem.intermediario}}" />
+          </label>
+          <label class="jk-invocacao-field">Ajuste no custo (PE)
+            <input name="system.montagem.ajusteCustoPE" type="number" value="{{system.montagem.ajusteCustoPE}}" />
+          </label>
+          <label class="jk-invocacao-field">Nível do usuário
+            <input name="system.montagem.nivelUsuario" type="number" min="1" value="{{system.montagem.nivelUsuario}}" />
+          </label>
+          <label class="jk-invocacao-field">Nível de Controlador para perícias
+            <input name="system.montagem.nivelControlador" type="number" min="0" value="{{system.montagem.nivelControlador}}" />
+          </label>
+          <label class="jk-invocacao-field">Bônus de treinamento do usuário
+            <input name="system.montagem.bonusTreinamentoUsuario" type="number" min="0" value="{{system.montagem.bonusTreinamentoUsuario}}" />
+          </label>
+          <label class="jk-invocacao-field">Jogada de ataque treinada <small>Livro, p. 262</small>
+            <select name="system.montagem.ataqueTreinado">
+              <option value="">Não definida</option>
+              <option value="corpoACorpo" {{#if (jkEq system.montagem.ataqueTreinado "corpoACorpo")}}selected{{/if}}>Corpo a corpo</option>
+              <option value="distancia" {{#if (jkEq system.montagem.ataqueTreinado "distancia")}}selected{{/if}}>A distância</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="jk-invocacao-card jk-invocacao-reference">
+          <h2>Referência do grau <small>Livro, pp. 260–263</small></h2>
+          {{#if basesInvocacao}}
+            <p><strong>Base calculada</strong> {{basesInvocacao.pv}} PV máximos · Defesa {{basesInvocacao.defesa}}</p>
+            {{#if editable}}
+              <button class="jk-aplicar-bases-invocacao" type="button">Aplicar PV e Defesa</button>
+            {{/if}}
+          {{/if}}
+          {{#if referenciaGrau}}
+            <dl>
+              <div><dt>Custo-base</dt><dd>{{referenciaGrau.custo}} PE</dd></div>
+              <div><dt>Atributos</dt><dd>Base 8, mínimo 6, máximo {{referenciaGrau.maxAtributo}}. {{referenciaGrau.pontos}} pontos para distribuir.</dd></div>
+              <div><dt>PV máximos</dt><dd>{{referenciaGrau.pv}}</dd></div>
+              <div><dt>Defesa</dt><dd>{{referenciaGrau.defesa}} + mod. DES + bônus de treinamento do usuário</dd></div>
+              <div><dt>Deslocamento</dt><dd>9 m de caminhada como base</dd></div>
+              <div><dt>Perícias treinadas</dt><dd>1 + metade do mod. INT ou SAB, mais {{referenciaGrau.pericias}} pelo grau</dd></div>
+              <div><dt>Bônus de teste</dt><dd>Mod. do atributo + bônus de treinamento e metade do nível do controlador. Perícia sem treino omite o bônus de treinamento.</dd></div>
+              <div><dt>Ações e características</dt><dd>{{referenciaGrau.acoes}} no total antes dos ajustes</dd></div>
+            </dl>
+          {{else}}
+            <p>Escolha o grau para consultar os valores de referência.</p>
+          {{/if}}
+        </section>
+      </div>
     </div>
   </section>
 </form>
-
-

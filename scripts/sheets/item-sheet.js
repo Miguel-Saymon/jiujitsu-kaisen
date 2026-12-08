@@ -1,3 +1,5 @@
+import { podeEditarFicha } from "../helpers/permissoes.js";
+import { aplicarAjustesCadastro, opcoesComValorAtual } from "../items/normalizar-item.js";
 import {
   ALCANCES,
   ATRIBUTOS,
@@ -34,12 +36,12 @@ function getItemTypeLabel(type) {
   return ITEM_TYPE_LABELS[type] ?? type ?? "Item";
 }
 
-export class JKItemSheet extends ItemSheet {
+export class JKItemSheet extends foundry.appv1.sheets.ItemSheet {
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ["jk-item-sheet", "sheet", "item"],
       template: "systems/jiujitsu-kaisen/templates/items/item-sheet.hbs",
-      width: 620,
+      width: 690,
       height: 620,
       tabs: [
         {
@@ -53,7 +55,7 @@ export class JKItemSheet extends ItemSheet {
 
   getData() {
     const context = super.getData();
-    const system = this.item.system ?? {};
+    const system = aplicarAjustesCadastro({ type: this.item.type, system: foundry.utils.deepClone(this.item.system ?? {}) }).system;
     const tipo = this.item.type === "item" ? system?.categoria || "item" : this.item.type;
     const tipoEquipamento = system?.equipamento?.tipo ?? "";
 
@@ -77,15 +79,15 @@ export class JKItemSheet extends ItemSheet {
     context.tiposDano = TIPOS_DANO;
     context.alcances = ALCANCES;
 
-    context.proficienciasArma = PROFICIENCIAS_ARMA;
-    context.propositosArma = PROPOSITOS_ARMA;
+    context.proficienciasArma = opcoesComValorAtual(PROFICIENCIAS_ARMA, system.arma?.proficiencia);
+    context.propositosArma = opcoesComValorAtual(PROPOSITOS_ARMA, system.arma?.proposito);
     context.empunhadurasArma = EMPUNHADURAS_ARMA;
     context.consumiveisArma = CONSUMIVEIS_ARMA;
-    context.tiposConsumivel = TIPOS_CONSUMIVEL;
+    context.tiposConsumivel = opcoesComValorAtual(TIPOS_CONSUMIVEL, system.consumivel?.tipo);
     context.execucoes = EXECUCOES;
     context.duracoes = DURACOES;
-    context.tiposEquipamento = TIPOS_EQUIPAMENTO;
-    context.tiposUsoEquipamento = TIPOS_USO_EQUIPAMENTO;
+    context.tiposEquipamento = opcoesComValorAtual(TIPOS_EQUIPAMENTO, system.equipamento?.tipo);
+    context.tiposUsoEquipamento = opcoesComValorAtual(TIPOS_USO_EQUIPAMENTO, system.equipamento?.tipoUso);
     context.categoriasHabilidade = CATEGORIAS_HABILIDADE;
     context.tiposAcao = TIPOS_ACAO;
 
@@ -132,44 +134,33 @@ export class JKItemSheet extends ItemSheet {
   }
 
   async _updateObject(_event, formData) {
-    // Salva sem rerender completo e sincroniza imediatamente a linha do item.
-    const result = await this.item.update(formData, { render: false });
-    this._syncParentActorInventoryRow();
+    return this._atualizarItemNaFicha(formData);
+  }
 
-    // Habilidade/Feitiço/Ação participam de listas agrupadas da ficha do Actor.
-    // Sempre que forem salvos, atualiza a ficha pai imediatamente para que,
-    // por exemplo, um Feitiço troque de grupo de nível sem depender de outra ação.
-    if (["habilidade", "feitico", "acao"].includes(this.item.type)) {
-      const actor = this.item.parent;
-      if (actor?.documentName === "Actor" && actor.sheet?.rendered) {
-        actor.sheet.render(false);
-      }
-    }
-
-    return result;
+  _atualizarItemNaFicha(dados) {
+    return this.item.update(dados, { render: false, jiujitsuKaisenAtualizarAtor: true });
   }
 
   activateListeners(html) {
     super.activateListeners(html);
+    if (!podeEditarFicha(this)) {
+      html.find(".jk-item-add-damage, .jk-item-remove-damage, .jk-consumable-add-attack, .jk-consumable-remove-attack, .jk-consumable-add-damage, .jk-consumable-remove-damage").prop("disabled", true);
+      return;
+    }
 
     // O nível define em qual grupo o Feitiço aparece na aba Técnicas.
-    // Persiste no próprio change e rerenderiza a ficha pai imediatamente.
+    // Persiste no próprio change para que o nível seja refletido na ficha pai.
     html.find('input[name="system.feitico.nivel"]').on("change", async event => {
       event.preventDefault();
       event.stopImmediatePropagation();
 
       const nivel = Math.max(0, Math.min(5, Number(event.currentTarget.value) || 0));
       event.currentTarget.value = String(nivel);
-      await this.item.update({ "system.feitico.nivel": nivel }, { render: false });
-
-      const actor = this.item.parent;
-      if (actor?.documentName === "Actor" && actor.sheet?.rendered) {
-        actor.sheet.render(false);
-      }
+      await this._atualizarItemNaFicha({ "system.feitico.nivel": nivel });
     });
 
     // Espaços (peso) e quantidade alteram a carga do Actor.
-    // Salva e renderiza a ficha do Actor imediatamente para atualizar a barra.
+    // Salva na ficha de Item, com atualização da barra no Actor.
     html.find('input[name="system.espacos"], input[name="system.quantidade"]').on("change", async event => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -179,16 +170,7 @@ export class JKItemSheet extends ItemSheet {
       const raw = input.value;
       const value = raw === "" ? null : Number(raw);
 
-      await this.item.update({
-        [path]: Number.isFinite(value) ? value : null
-      }, { render: false });
-
-      this._syncParentActorInventoryRow();
-
-      const actor = this.item.parent;
-      if (actor?.documentName === "Actor" && actor.sheet?.rendered) {
-        actor.sheet.render(false);
-      }
+      await this._atualizarItemNaFicha({ [path]: Number.isFinite(value) ? value : null });
     });
 
     // Troca de tipo de Equipamento sem rerender completo.
@@ -198,9 +180,8 @@ export class JKItemSheet extends ItemSheet {
       event.stopImmediatePropagation();
 
       const tipo = event.currentTarget.value ?? "";
-      await this.item.update({ "system.equipamento.tipo": tipo }, { render: false });
+      await this._atualizarItemNaFicha({ "system.equipamento.tipo": tipo });
       this._refreshEquipmentEnchantments(html, tipo);
-      this._syncParentActorInventoryRow();
     });
 
     // Propriedades de arma são persistidas sem rerenderizar a Item Sheet.
@@ -249,7 +230,7 @@ export class JKItemSheet extends ItemSheet {
     const key = gerarProximaChave(current, "dano");
     const damage = criarDanoPadrao();
 
-    await this.item.update({ [`${path}.${key}`]: damage }, { render: false });
+    await this._atualizarItemNaFicha({ [`${path}.${key}`]: damage });
 
     const list = html.find(".jk-weapon-damage-list")[0];
     const sourceRow = list?.querySelector(".jk-weapon-damage-row:last-child");
@@ -282,7 +263,7 @@ export class JKItemSheet extends ItemSheet {
     const key = event.currentTarget.dataset.key;
     if (!key) return;
 
-    await this.item.update({ [`system.arma.danos.-=${key}`]: null }, { render: false });
+    await this._atualizarItemNaFicha({ [`system.arma.danos.-=${key}`]: null });
     event.currentTarget.closest(".jk-weapon-damage-row")?.remove();
   }
 
@@ -325,40 +306,6 @@ export class JKItemSheet extends ItemSheet {
 
     await this.item.update({ [`${path}.-=${key}`]: null }, { render: false });
     event.currentTarget.closest('[data-key]')?.remove();
-  }
-
-
-  _syncParentActorInventoryRow() {
-    const actor = this.item.parent;
-    if (!actor || actor.documentName !== "Actor") return;
-
-    const sheetElement = actor.sheet?.element;
-    if (!sheetElement?.find) return;
-
-    const row = sheetElement.find(`.jk-inventory-row[data-item-id="${this.item.id}"]`);
-    if (!row.length) return;
-
-    const system = this.item.system ?? {};
-    const categoria = ["arma", "equipamento", "consumivel", "tesouro"].includes(this.item.type)
-      ? this.item.type
-      : system.categoria ?? "";
-
-    const capitalizar = value => {
-      const texto = String(value ?? "").trim();
-      if (!texto) return "";
-      return texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
-    };
-
-    row.find(".jk-item-name")
-      .text(this.item.name ?? "Item")
-      .attr("title", this.item.name ?? "Item");
-
-    if (categoria === "equipamento") {
-      row.find('[data-item-field="tipo"]').text(capitalizar(system.equipamento?.tipo));
-      row.find('[data-item-field="defesa"]').text(system.equipamento?.defesa ?? "");
-      row.find('[data-item-field="quantidade"]').text(system.quantidade ?? "");
-      row.find('[data-item-field="espacos"]').text(system.espacos ?? "");
-    }
   }
 
 

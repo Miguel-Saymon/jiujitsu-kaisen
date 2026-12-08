@@ -1,45 +1,46 @@
 /* Rolagens principais e cards de chat do sistema. */
 
-.chat-message .flavor-text {
+.chat-message:has(:is(.jk-skill-chat-card, .jk-attack-chat-card,
+  .jk-item-chat-card, .jk-ability-chat-details, .jk-tecnica-chat-card)) .flavor-text {
   font-size: 18px;
   font-weight: 600;
 }
 
-.jk-skill-chat-card,
-.jk-attack-chat-card {
+.chat-message .jk-skill-chat-card,
+.chat-message .jk-attack-chat-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.jk-attack-chat-header {
+.chat-message .jk-attack-chat-header {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 17px;
 }
 
-.jk-attack-chat-header img {
+.chat-message .jk-attack-chat-header img {
   width: 32px;
   height: 32px;
   object-fit: cover;
   border: 1px solid rgba(0, 0, 0, 0.35);
 }
 
-.jk-chat-roll-group,
-.jk-chat-roll-block {
+.chat-message .jk-chat-roll-group,
+.chat-message .jk-chat-roll-block {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.jk-chat-roll-group + .jk-chat-roll-group {
+.chat-message .jk-chat-roll-group + .jk-chat-roll-group {
   margin-top: 3px;
   padding-top: 7px;
   border-top: 1px solid rgba(60, 45, 70, 0.28);
 }
 
-.jk-chat-roll-label {
+.chat-message .jk-chat-roll-label {
   font-weight: 700;
   line-height: 1.15;
 }
@@ -49,36 +50,36 @@
  * Isso preserva o comportamento nativo de clicar no total para expandir
  * os dados individuais, modificadores e resultados descartados.
  */
-.jk-native-roll .dice-roll {
+.chat-message .jk-native-roll .dice-roll {
   margin: 0;
 }
 
-.jk-native-roll .dice-formula,
-.jk-native-roll .dice-total {
+.chat-message .jk-native-roll .dice-formula,
+.chat-message .jk-native-roll .dice-total {
   border-radius: 3px;
 }
 
 /* O estado depende somente do resultado natural ativo do d20. */
-.jk-native-roll.jk-roll-state-fumble .dice-total {
+.chat-message .jk-native-roll.jk-roll-state-fumble .dice-total {
   border-color: #c12c34;
   background: rgba(255, 74, 84, 0.22);
   color: #b8000b;
   box-shadow: inset 0 0 4px rgba(193, 44, 52, 0.18), 0 0 3px rgba(193, 44, 52, 0.22);
 }
 
-.jk-native-roll.jk-roll-state-critical .dice-total {
+.chat-message .jk-native-roll.jk-roll-state-critical .dice-total {
   border-color: #2f7f43;
   background: rgba(71, 181, 99, 0.22);
   color: #17672b;
   box-shadow: inset 0 0 4px rgba(47, 127, 67, 0.16), 0 0 3px rgba(47, 127, 67, 0.2);
 }
 
-.jk-native-roll.jk-roll-state-damage .dice-total {
+.chat-message .jk-native-roll.jk-roll-state-damage .dice-total {
   border-color: rgba(73, 56, 86, 0.55);
   background: rgba(105, 82, 121, 0.11);
 }
 
-.jk-damage-result-block {
+.chat-message .jk-damage-result-block {
   position: relative;
 }
 
@@ -86,16 +87,16 @@
  * As quatro ações ficam encaixadas na linha do resultado do dano,
  * como no layout de referência, sem criar uma barra grande separada.
  */
-.jk-damage-native-wrap {
+.chat-message .jk-damage-native-wrap {
   position: relative;
 }
 
-.jk-damage-native-wrap .dice-total {
+.chat-message .jk-damage-native-wrap .dice-total {
   padding-left: 58px;
   padding-right: 58px;
 }
 
-.jk-damage-actions {
+.chat-message .jk-damage-actions {
   position: absolute;
   bottom: 3px;
   z-index: 2;
@@ -104,15 +105,15 @@
   gap: 2px;
 }
 
-.jk-damage-actions-left {
+.chat-message .jk-damage-actions-left {
   left: 3px;
 }
 
-.jk-damage-actions-right {
+.chat-message .jk-damage-actions-right {
   right: 3px;
 }
 
-.jk-damage-actions button {
+.chat-message .jk-damage-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -127,23 +128,173 @@
   line-height: 1;
 }
 
-.jk-damage-actions button i {
+.chat-message .jk-damage-actions button i {
   margin: 0;
   font-size: 9px;
 }
 
-.jk-spend-ammo-chat {
+.chat-message .jk-spend-ammo-chat {
   margin-top: 2px;
 }
 
-.jk-ability-chat-details summary {
+.chat-message .jk-ability-chat-details summary {
   cursor: pointer;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
 }
 
-.jk-ability-chat-details div {
+.chat-message .jk-ability-chat-details div {
   margin-top: 6px;
 }
 
+.chat-message .jk-attack-comparison {
+  padding: 5px 8px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: #eeebf1;
+  color: #393044;
+  text-align: center;
+}
+
+.chat-message .jk-attack-comparison.is-hit {
+  background: #e1f0e2;
+  color: #1b5a2b;
+}
+
+.chat-message .jk-attack-comparison.is-miss {
+  background: #f7e4e4;
+  color: #85252d;
+}
+
+.chat-message .jk-attack-comparison.is-critical {
+  background: #cae8ce;
+  color: #124b24;
+}
+
+.chat-message .jk-attack-comparison.is-fumble {
+  background: #f4ced0;
+  color: #761a23;
+}
+
+.chat-message.jk-chat-comparacao-recolhida {
+  display: none !important;
+}
+
+.chat-message .jk-attack-private-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-message .jk-attack-damage-actions {
+  position: static;
+  justify-content: flex-end;
+}
+
+/* Cartões de ataque e testes mantêm os detalhes expansíveis dos dados nativos. */
+.chat-message .jk-attack-chat-header strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.chat-message .jk-chat-dice-section {
+  gap: 4px;
+}
+
+.chat-message .jk-chat-dice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.chat-message .jk-chat-dice-section .dice-formula {
+  padding: 2px 4px;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.chat-message .jk-chat-dice-section .dice-total {
+  border-radius: 4px;
+  box-shadow: none;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.chat-message .jk-chat-dice-badge {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.chat-message .jk-chat-dice-section.jk-roll-state-critical :is(.jk-chat-dice-badge, .dice-total) {
+  border-color: #488458;
+  background: #e2f1e6;
+  color: #195b2b;
+}
+
+.chat-message .jk-chat-dice-section.jk-roll-state-fumble :is(.jk-chat-dice-badge, .dice-total) {
+  border-color: #a74b57;
+  background: #f8e4e7;
+  color: #83252f;
+}
+
+.chat-message .jk-chat-dice-section.jk-roll-state-threat :is(.jk-chat-dice-badge, .dice-total) {
+  border-color: #a0793b;
+  background: #f8edda;
+  color: #694614;
+}
+
+.chat-message .jk-chat-dice-section.jk-roll-state-damage .dice-total {
+  border-color: color-mix(in srgb, currentColor 34%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.chat-message .jk-attack-comparison:has(.jk-attack-comparison-heading) {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.chat-message .jk-attack-comparison-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  line-height: 1.3;
+}
+
+.chat-message :is(.jk-attack-comparison-heading span, .jk-attack-comparison-values) {
+  font-size: 11px;
+}
+
+.chat-message .jk-attack-comparison-target {
+  font-weight: 650;
+}
+
+.chat-message .jk-attack-damage-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chat-message .jk-attack-damage-actions button {
+  min-width: 26px;
+  width: 26px;
+  min-height: 24px;
+  height: 24px;
+}
+
+.chat-message .jk-attack-chat-card:has([data-jk-comparacao-inserida]) > [data-jk-public-damage] {
+  display: none;
+}

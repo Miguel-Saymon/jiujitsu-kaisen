@@ -1,0 +1,92 @@
+<section class="jk-card jk-combate-card jk-inventory-layout jk-inventory-attack-card">
+  <header class="jk-combat-section-header">
+    <h2>Inventário</h2>
+  </header>
+  <div class="jk-carry-capacity {{#if cargaSobrecarregado}}is-overloaded{{/if}} {{#if cargaImpossivel}}is-impossible{{/if}}" {{#if cargaAtiva}}title="Limite normal: {{cargaLimite}}. Máximo absoluto: {{cargaMaxima}}."{{/if}}>
+      <div class="jk-carry-capacity-header">
+          <span><i class="fas fa-weight-hanging"></i> Carga</span>
+          <strong>{{cargaAtual}}{{#if cargaAtiva}} / {{cargaLimite}}{{else}} espaços{{/if}}</strong>
+      </div>
+      {{#if cargaAtiva}}
+        <div class="jk-carry-track" aria-label="Carga atual {{cargaAtual}}, limite {{cargaLimite}}, máximo {{cargaMaxima}}">
+            <div class="jk-carry-normal-limit" title="Limite normal"></div>
+            <div class="jk-carry-fill" style="width: {{cargaPercentual}}%;"></div>
+        </div>
+        <div class="jk-carry-capacity-meta">
+            <span class="jk-carry-impossible" {{#unless cargaImpossivel}}hidden{{/unless}}>Carga acima do máximo permitido (<span class="jk-carry-absolute-max">{{cargaMaxima}}</span>).</span>
+            <span class="jk-carry-overloaded" {{#if cargaImpossivel}}hidden{{else}}{{#unless cargaSobrecarregado}}hidden{{/unless}}{{/if}}>Sobrecarregado: -5 Defesa e -4,5 m de Deslocamento.</span>
+            <span class="jk-carry-normal" {{#if cargaSobrecarregado}}hidden{{else}}{{#if cargaImpossivel}}hidden{{/if}}{{/if}}>Limite: 8 + 2× modificador de Força.</span>
+            <span>Máx. <span class="jk-carry-absolute-max">{{cargaMaxima}}</span></span>
+        </div>
+      {{/if}}
+  </div>
+
+  <div class="jk-inventory-grid">
+    <section class="jk-combat-list-block jk-inventory-panel" data-item-type="equipamento">
+        <header class="jk-combat-subheader"><h3>Equipamentos</h3><button class="jk-create-actor-item" type="button" data-item-type="equipamento" title="Adicionar equipamento"><i class="fas fa-plus"></i></button></header>
+        <p class="jk-inventory-drop-note">Arraste uma arma para Equipamentos para incluí-la também em Ataques.</p>
+        <div class="jk-combat-table-scroll" role="region" aria-label="Tabela de equipamentos" tabindex="0">
+            <table class="jk-combat-list-table jk-inventory-table">
+                <colgroup><col class="is-name-col"><col class="is-info-col"><col class="is-info-col"><col class="is-qty-col"><col class="is-qty-col"><col class="is-actions-col"><col class="is-delete-col"></colgroup>
+                <thead><tr><th>Nome</th><th>Tipo</th><th>Defesa</th><th>Qtd.</th><th>Peso</th><th class="jk-actions-heading">Ações</th><th class="jk-delete-heading"></th></tr></thead>
+                <tbody class="jk-sortable-item-list" data-item-type="equipamento">
+                    {{#each combateEquipamentos as |item|}}
+                    <tr class="jk-inventory-row {{#if item.equipado}}is-equipped{{/if}}" data-item-id="{{item.id}}">
+                        <td><div class="jk-item-identity"><button class="jk-drag-item" type="button" draggable="true" title="Arrastar para reorganizar" tabindex="-1"><i class="fas fa-grip-vertical"></i></button><div class="jk-combat-item-label"><span class="jk-item-name" title="{{item.nome}}">{{item.nome}}</span>{{#if item.equipado}}<span class="jk-combat-equipped">Equipado</span>{{/if}}</div></div></td>
+                        <td class="is-small" data-item-field="tipo">{{item.tipo}}</td><td class="is-small" data-item-field="defesa">{{item.defesa}}</td><td class="is-small" data-item-field="quantidade">{{item.quantidade}}</td><td class="is-small" data-item-field="espacos">{{item.espacos}}</td>
+                        <td class="jk-item-actions"><button class="jk-toggle-equipped" type="button" data-item-id="{{item.id}}" title="{{#if item.equipado}}Desequipar equipamento{{else}}Equipar equipamento{{/if}}"><i class="fas {{#if item.equipado}}fa-toggle-on{{else}}fa-toggle-off{{/if}}"></i></button><button class="jk-edit-actor-item" type="button" data-item-id="{{item.id}}" title="Editar"><i class="fas fa-pen"></i></button></td>
+                        <td class="jk-delete-cell"><button class="jk-delete-actor-item jk-row-delete" type="button" data-item-id="{{item.id}}" title="Remover"><i class="fas fa-xmark"></i></button></td>
+                    </tr>
+                    {{else}}
+                    <tr><td class="jk-combat-empty" colspan="7">Nenhum equipamento cadastrado.</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="jk-combat-list-block jk-inventory-panel" data-item-type="consumivel">
+        <header class="jk-combat-subheader"><h3>Consumíveis</h3><button class="jk-create-actor-item" type="button" data-item-type="consumivel" title="Adicionar consumível"><i class="fas fa-plus"></i></button></header>
+        <div class="jk-combat-table-scroll" role="region" aria-label="Tabela de consumíveis" tabindex="0">
+            <table class="jk-combat-list-table jk-inventory-table">
+                <colgroup><col class="is-name-col"><col class="is-info-col"><col class="is-info-col"><col class="is-qty-col"><col class="is-qty-col"><col class="is-actions-col"><col class="is-delete-col"></colgroup>
+                <thead><tr><th>Nome</th><th>Tipo</th><th>Preço</th><th>Qtd.</th><th>Peso</th><th class="jk-actions-heading">Ações</th><th class="jk-delete-heading"></th></tr></thead>
+                <tbody class="jk-sortable-item-list" data-item-type="consumivel">
+                    {{#each combateConsumiveis as |item|}}
+                    <tr class="jk-inventory-row" data-item-id="{{item.id}}">
+                        <td><div class="jk-item-identity"><button class="jk-drag-item" type="button" draggable="true" title="Arrastar para reorganizar" tabindex="-1"><i class="fas fa-grip-vertical"></i></button><span class="jk-item-name" title="{{item.nome}}">{{item.nome}}</span></div></td>
+                        <td class="is-small">{{item.tipo}}</td><td class="is-small">{{item.preco}}</td><td class="is-small">{{item.quantidade}}</td><td class="is-small">{{item.espacos}}</td>
+                        <td class="jk-item-actions"><button class="jk-edit-actor-item" type="button" data-item-id="{{item.id}}" title="Editar"><i class="fas fa-pen"></i></button></td>
+                        <td class="jk-delete-cell"><button class="jk-delete-actor-item jk-row-delete" type="button" data-item-id="{{item.id}}" title="Remover"><i class="fas fa-xmark"></i></button></td>
+                    </tr>
+                    {{else}}
+                    <tr><td class="jk-combat-empty" colspan="7">Nenhum consumível cadastrado.</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="jk-combat-list-block jk-inventory-panel" data-item-type="tesouro">
+        <header class="jk-combat-subheader"><h3>Tesouros</h3><button class="jk-create-actor-item" type="button" data-item-type="tesouro" title="Adicionar tesouro"><i class="fas fa-plus"></i></button></header>
+        <div class="jk-combat-table-scroll" role="region" aria-label="Tabela de tesouros" tabindex="0">
+            <table class="jk-combat-list-table jk-inventory-table">
+                <colgroup><col class="is-name-col"><col class="is-info-col"><col class="is-info-col"><col class="is-qty-col"><col class="is-qty-col"><col class="is-actions-col"><col class="is-delete-col"></colgroup>
+                <thead><tr><th>Nome</th><th>Recip.</th><th>Preço</th><th>Qtd.</th><th>Peso</th><th class="jk-actions-heading">Ações</th><th class="jk-delete-heading"></th></tr></thead>
+                <tbody class="jk-sortable-item-list" data-item-type="tesouro">
+                    {{#each combateTesouros as |item|}}
+                    <tr class="jk-inventory-row" data-item-id="{{item.id}}">
+                        <td><div class="jk-item-identity"><button class="jk-drag-item" type="button" draggable="true" title="Arrastar para reorganizar" tabindex="-1"><i class="fas fa-grip-vertical"></i></button><span class="jk-item-name" title="{{item.nome}}">{{item.nome}}</span></div></td>
+                        <td class="is-small">{{#if item.recipiente}}Sim{{else}}Não{{/if}}</td><td class="is-small">{{item.preco}}</td><td class="is-small">{{item.quantidade}}</td><td class="is-small">{{item.espacos}}</td>
+                        <td class="jk-item-actions"><button class="jk-edit-actor-item" type="button" data-item-id="{{item.id}}" title="Editar"><i class="fas fa-pen"></i></button></td>
+                        <td class="jk-delete-cell"><button class="jk-delete-actor-item jk-row-delete" type="button" data-item-id="{{item.id}}" title="Remover"><i class="fas fa-xmark"></i></button></td>
+                    </tr>
+                    {{else}}
+                    <tr><td class="jk-combat-empty" colspan="7">Nenhum tesouro cadastrado.</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+  </div>
+</section>

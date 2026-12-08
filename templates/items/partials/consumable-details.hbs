@@ -2,8 +2,28 @@
   <section class="jk-item-config-section">
     <header class="jk-item-config-section__header">
       <div>
+        <h3>Ativação</h3>
+
+      </div>
+    </header>
+
+    <div class="jk-item-config-field-grid jk-item-config-field-grid--two">
+      <label class="jk-item-config-field"><span>Consumível</span><input type="text" name="system.consumivel.ativacao.consumivel" value="{{system.consumivel.ativacao.consumivel}}" /></label>
+      <label class="jk-item-config-field"><span>Execução</span><select name="system.consumivel.ativacao.execucao">{{#each execucoes}}<option value="{{value}}" {{#if (jkEq ../system.consumivel.ativacao.execucao value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="jk-item-config-field jk-item-config-field--wide"><span>Condição de Ativação</span><input type="text" name="system.consumivel.ativacao.condicao" value="{{system.consumivel.ativacao.condicao}}" /></label>
+      <label class="jk-item-config-field"><span>Alcance</span><select name="system.consumivel.ativacao.alcance">{{#each alcances}}<option value="{{value}}" {{#if (jkEq ../system.consumivel.ativacao.alcance value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="jk-item-config-field"><span>Alvo</span><input type="text" name="system.consumivel.ativacao.alvo" value="{{system.consumivel.ativacao.alvo}}" /></label>
+      <label class="jk-item-config-field"><span>Área</span><input type="text" name="system.consumivel.ativacao.area" value="{{system.consumivel.ativacao.area}}" /></label>
+      <label class="jk-item-config-field"><span>Duração</span><select name="system.consumivel.ativacao.duracao">{{#each duracoes}}<option value="{{value}}" {{#if (jkEq ../system.consumivel.ativacao.duracao value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="jk-item-config-field jk-item-config-field--wide"><span>Efeito</span><input type="text" name="system.consumivel.ativacao.efeito" value="{{system.consumivel.ativacao.efeito}}" /></label>
+    </div>
+  </section>
+
+  <section class="jk-item-config-section">
+    <header class="jk-item-config-section__header">
+      <div>
         <h3>Configuração</h3>
-        <p>Definições básicas do consumível.</p>
+
       </div>
     </header>
 
@@ -12,20 +32,15 @@
         <span>Tipo</span>
         <select name="system.consumivel.tipo">
           {{#each tiposConsumivel}}
-            <option value="{{value}}" {{#if (eq ../system.consumivel.tipo value)}}selected{{/if}}>{{label}}</option>
+            <option value="{{value}}" {{#if (jkEq ../system.consumivel.tipo value)}}selected{{/if}}>{{label}}</option>
           {{/each}}
         </select>
       </label>
     </div>
   </section>
 
-  <section class="jk-item-config-section jk-consumable-rolls">
-    <header class="jk-item-config-section__header">
-      <div>
-        <h3>Rolagens</h3>
-        <p>Configure ataques, danos e teste de resistência do consumível.</p>
-      </div>
-    </header>
+  <details class="jk-item-config-section jk-item-secondary">
+    <summary>Rolagens do consumível</summary>
 
     <div class="jk-item-config-card">
       <header class="jk-item-config-card__header">
@@ -40,7 +55,7 @@
               <span>Atributo</span>
               <select name="system.consumivel.rolagens.ataques.{{ataque.key}}.atributo">
                 {{#each ../atributos}}
-                  <option value="{{value}}" {{#if (eq ataque.atributo value)}}selected{{/if}}>{{label}}</option>
+                  <option value="{{value}}" {{#if (jkEq ataque.atributo value)}}selected{{/if}}>{{label}}</option>
                 {{/each}}
               </select>
             </label>
@@ -86,13 +101,13 @@
             <label class="jk-item-config-field">
               <span>Atributo</span>
               <select name="system.consumivel.rolagens.danos.{{dano.key}}.atributo">
-                {{#each ../atributos}}<option value="{{value}}" {{#if (eq dano.atributo value)}}selected{{/if}}>{{label}}</option>{{/each}}
+                {{#each ../atributos}}<option value="{{value}}" {{#if (jkEq dano.atributo value)}}selected{{/if}}>{{label}}</option>{{/each}}
               </select>
             </label>
             <label class="jk-item-config-field">
               <span>Tipo</span>
               <select name="system.consumivel.rolagens.danos.{{dano.key}}.tipo">
-                {{#each ../tiposDano}}<option value="{{value}}" {{#if (eq dano.tipo value)}}selected{{/if}}>{{label}}</option>{{/each}}
+                {{#each ../tiposDano}}<option value="{{value}}" {{#if (jkEq dano.tipo value)}}selected{{/if}}>{{label}}</option>{{/each}}
               </select>
             </label>
             <button class="jk-consumable-remove-damage jk-item-config-icon-button jk-item-config-icon-button--danger" type="button" data-key="{{dano.key}}" title="Remover dano"><i class="fas fa-trash"></i></button>
@@ -120,7 +135,7 @@
         <label class="jk-item-config-field">
           <span>CD Atributo</span>
           <select name="system.consumivel.rolagens.resistencia.atributo">
-            {{#each atributos}}<option value="{{value}}" {{#if (eq ../consumableResistance.atributo value)}}selected{{/if}}>{{label}}</option>{{/each}}
+            {{#each atributos}}<option value="{{value}}" {{#if (jkEq ../consumableResistance.atributo value)}}selected{{/if}}>{{label}}</option>{{/each}}
           </select>
         </label>
         <label class="jk-item-config-field">
@@ -130,26 +145,5 @@
       </div>
       {{#if consumableResistance.teste}}<div class="jk-derived-cd">CD Base do Item: {{consumableResistance.total}}</div>{{/if}}
     </div>
-  </section>
-
-  <section class="jk-item-config-section">
-    <header class="jk-item-config-section__header">
-      <div>
-        <h3>Ativação</h3>
-        <p>Condições, alcance e duração de uso do consumível.</p>
-      </div>
-    </header>
-
-    <div class="jk-item-config-field-grid jk-item-config-field-grid--two">
-      <label class="jk-item-config-field"><span>Consumível</span><input type="text" name="system.consumivel.ativacao.consumivel" value="{{system.consumivel.ativacao.consumivel}}" /></label>
-      <label class="jk-item-config-field"><span>Execução</span><select name="system.consumivel.ativacao.execucao">{{#each execucoes}}<option value="{{value}}" {{#if (eq ../system.consumivel.ativacao.execucao value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <label class="jk-item-config-field jk-item-config-field--wide"><span>Condição de Ativação</span><input type="text" name="system.consumivel.ativacao.condicao" value="{{system.consumivel.ativacao.condicao}}" /></label>
-      <label class="jk-item-config-field"><span>Alcance</span><select name="system.consumivel.ativacao.alcance">{{#each alcances}}<option value="{{value}}" {{#if (eq ../system.consumivel.ativacao.alcance value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <label class="jk-item-config-field"><span>Alvo</span><input type="text" name="system.consumivel.ativacao.alvo" value="{{system.consumivel.ativacao.alvo}}" /></label>
-      <label class="jk-item-config-field"><span>Área</span><input type="text" name="system.consumivel.ativacao.area" value="{{system.consumivel.ativacao.area}}" /></label>
-      <label class="jk-item-config-field"><span>Duração</span><select name="system.consumivel.ativacao.duracao">{{#each duracoes}}<option value="{{value}}" {{#if (eq ../system.consumivel.ativacao.duracao value)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <label class="jk-item-config-field jk-item-config-field--wide"><span>Efeito</span><input type="text" name="system.consumivel.ativacao.efeito" value="{{system.consumivel.ativacao.efeito}}" /></label>
-    </div>
-  </section>
+  </details>
 </div>
-

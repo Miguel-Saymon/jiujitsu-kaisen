@@ -149,7 +149,7 @@ export const TRAINING_PHYSICAL_ATTRIBUTE_OPTIONS = {
 
 
 
-export function avaliarRequisitoTreinamento(system, treinoKey, numeroEtapa) {
+export function avaliarRequisitoTreinamento(system, treinoKey, numeroEtapa, bonus, aptidoes) {
   const config = TRAINING_CONFIG?.[treinoKey];
   const etapaConfig = config?.etapas?.[numeroEtapa - 1];
   const requisito = String(etapaConfig?.requisito ?? "—").trim();
@@ -158,10 +158,10 @@ export function avaliarRequisitoTreinamento(system, treinoKey, numeroEtapa) {
     return { status: "cumprido", cumprido: true, manual: false, texto: requisito || "—", detalhe: "Sem requisito adicional." };
   }
 
-  const bonus = calcularBonusTreinamentos(system);
+  bonus ??= calcularBonusTreinamentos(system);
   const atributos = system.atributos ?? {};
   const valorAtributo = key => (Number(atributos?.[key]?.valor) || 0) + (Number(bonus.atributos?.[key]) || 0);
-  const aptidoes = calcularAptidoesEfetivas(system, bonus);
+  aptidoes ??= calcularAptidoesEfetivas(system, bonus);
   const valorAptidao = key => Number(aptidoes?.[key]?.total) || 0;
   const nivel = Number(system.info?.nivel) || Number(system.progressao?.nivel) || (system.progressao?.niveis ?? []).length || 0;
   const ehRestringido = (system.progressao?.niveis ?? []).some(n => n?.especializacao === "restringido");
@@ -277,7 +277,11 @@ export function obterPendenciasSequencia(system, treinoKey, numeroEtapa) {
   return faltantes;
 }
 
-export function prepararTreinamentos(system) {
+export function prepararTreinamentos(
+  system,
+  bonus = calcularBonusTreinamentos(system),
+  aptidoes = calcularAptidoesEfetivas(system, bonus)
+) {
   const estado = system.treinamentos ?? {};
   const treinamentos = Object.entries(TRAINING_CONFIG).map(([key, config]) => {
     const salvo = estado[key] ?? {};
@@ -285,7 +289,7 @@ export function prepararTreinamentos(system) {
     const automacao = TRAINING_AUTOMATION_MAP[key] ?? { etapas: [] };
     const etapas = config.etapas.map((etapa, index) => {
       const numero = index + 1;
-      const requisitoAvaliacao = avaliarRequisitoTreinamento(system, key, numero);
+      const requisitoAvaliacao = avaliarRequisitoTreinamento(system, key, numero, bonus, aptidoes);
       const pendenciasSequencia = obterPendenciasSequencia(system, key, numero);
       return {
         ...etapa,

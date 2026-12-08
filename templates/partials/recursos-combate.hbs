@@ -1,0 +1,115 @@
+<section class="jk-top-combat-cards" aria-label="Recursos e combate">
+  <div class="jk-resource-box jk-primary-resource">
+    <h3>Pontos de Vida</h3>
+
+    <div class="jk-combat-total jk-resource-current">
+      <input name="system.recursos.pv.atual" aria-label="Pontos de Vida atuais" type="number" value="{{system.recursos.pv.atual}}" />
+    </div>
+
+    <div class="jk-resource-main">
+
+      <label>Máximo
+        <input class="jk-training-derived-resource-max" data-resource="pv" data-path="system.recursos.pv.max" type="number" min="0" value="{{recursosEfetivos.pvMax}}" />
+      </label>
+
+      <label title="Temporário">Temp.
+        <input name="system.recursos.pv.temp" type="number" value="{{system.recursos.pv.temp}}" />
+      </label>
+    </div>
+  </div>
+
+  <div class="jk-resource-box jk-primary-resource">
+    <h3>{{nomeRecursoEnergia}}</h3>
+
+    {{#if isRestringido}}
+      <div class="jk-combat-total jk-resource-current">
+        <input name="system.recursos.estamina.atual" aria-label="Pontos de Estamina atuais" type="number" value="{{system.recursos.estamina.atual}}" />
+      </div>
+
+      <div class="jk-resource-main">
+
+        <label>Máximo
+          <input class="jk-training-derived-resource-max" data-resource="estamina" data-path="system.recursos.estamina.max" type="number" min="0" value="{{recursosEfetivos.estaminaMax}}" />
+          </label>
+
+        <label title="Temporário">Temp.
+          <input name="system.recursos.estamina.temp" type="number" value="{{system.recursos.estamina.temp}}" />
+        </label>
+      </div>
+    {{else}}
+      <div class="jk-combat-total jk-resource-current">
+        <input name="system.recursos.pe.atual" aria-label="Pontos de Energia atuais" type="number" value="{{system.recursos.pe.atual}}" />
+      </div>
+
+      <div class="jk-resource-main">
+
+        <label>Máximo
+          <input class="jk-training-derived-resource-max" data-resource="pe" data-path="system.recursos.pe.max" type="number" min="0" value="{{recursosEfetivos.peMax}}" />
+        </label>
+
+        <label title="Temporário">Temp.
+          <input name="system.recursos.pe.temp" type="number" value="{{system.recursos.pe.temp}}" />
+        </label>
+      </div>
+    {{/if}}
+  </div>
+
+  <div class="jk-combat-box jk-defense-box">
+    <h3 class="jk-defense-title">
+      Defesa
+      <span class="jk-defense-attribute-wrapper">
+        <select class="jk-defense-attribute" name="system.combate.defesa.atributo" aria-label="Atributo da Defesa">
+          {{selectOptions atributosPericia selected=system.combate.defesa.atributo}}
+        </select>
+      </span>
+    </h3>
+
+    <div class="jk-combat-total jk-defense-total">
+      {{system.combate.defesa.total}}
+    </div>
+
+    <div class="jk-combat-fields jk-defense-fields">
+      <label>Base
+        <input name="system.combate.defesa.base" type="number" value="{{system.combate.defesa.base}}" />
+      </label>
+
+      <label>Equip.
+        <input type="number" value="{{system.combate.defesa.equipamentos}}" readonly />
+      </label>
+
+      <label>Outros
+        <input name="system.combate.defesa.outros" type="number" value="{{system.combate.defesa.outros}}" />
+      </label>
+    </div>
+  </div>
+
+  <div class="jk-combat-box">
+    <h3>
+      <button class="jk-rollable-initiative" type="button" title="Rolar Iniciativa">
+        Iniciativa <i class="fas fa-dice-d20" aria-hidden="true"></i>
+      </button>
+    </h3>
+    <div class="jk-combat-total jk-initiative-total">{{system.combate.iniciativa.total}}</div>
+
+    <div class="jk-combat-fields">
+      <label>Outros
+        <input name="system.combate.iniciativa.outros" type="number" value="{{system.combate.iniciativa.outros}}" />
+      </label>
+    </div>
+  </div>
+
+  <div class="jk-combat-box jk-attention-card">
+    <h3>Atenção</h3>
+    <div class="jk-combat-total jk-attention-total">{{system.combate.atencao.total}}</div>
+
+    <div class="jk-combat-fields">
+      <label>Base
+        <input name="system.combate.atencao.base" type="number" value="{{system.combate.atencao.base}}" />
+      </label>
+
+      <label>Outros
+        <input name="system.combate.atencao.outros" type="number" value="{{system.combate.atencao.outros}}" />
+      </label>
+    </div>
+  </div>
+</section>

@@ -1,374 +1,418 @@
-/* ============================= */
-/* Header do Personagem          */
-/* ============================= */
-
-.jk-header {
-  display: flex;
-  gap: 14px;
-  align-items: stretch;
-  margin-bottom: 12px;
-  padding: 16px 20px;
-  background: #1E1228;
-  border-bottom: 2px solid var(--jk-border-section);
+/* Paleta e navegação da ficha de personagem. */
+.jiujitsu-kaisen.sheet.actor:has(.jk-character-form) > .window-content {
+  background: var(--jk-paper);
+  color: var(--jk-ink);
+  color-scheme: var(--jk-sheet-scheme, light);
 }
 
-.jk-profile-img {
-  width: 130px;
-  min-width: 130px;
-  height: auto;
+:is(.jiujitsu-kaisen.sheet.actor, .jk-item-sheet.sheet) {
+  --jk-paper: #f5f2ed;
+  --jk-paper-raised: #fffdf9;
+  --jk-paper-tint: #f1e6eb;
+  --jk-ink: #211d22;
+  --jk-ink-muted: #625761;
+  --jk-wine: #6b2545;
+  --jk-rule: #d8d0d3;
+  --jk-field-rule: #9d8c96;
+}
+
+.jiujitsu-kaisen .jk-character-form > :is(.jk-header, .sheet-tabs),
+.jiujitsu-kaisen .jk-character-form > .jk-npc-status,
+.jiujitsu-kaisen .jk-character-form .tab:is(.principal, [data-tab="tecnicas"], .jk-training-tab, .jk-notas-tab, .jk-votos-tab) {
+  --jk-font-number: var(--jk-font-body);
+  --jk-bg-section: var(--jk-paper-raised);
+  --jk-bg-section-soft: var(--jk-paper-tint);
+  --jk-bg-input: var(--jk-paper-raised);
+  --jk-bg-input-hover: var(--jk-paper-tint);
+  --jk-text-primary: var(--jk-ink);
+  --jk-text-secondary: var(--jk-ink);
+  --jk-text-muted: var(--jk-ink-muted);
+  --jk-text-value: var(--jk-wine);
+  --jk-border-soft: var(--jk-rule);
+  --jk-border-input: var(--jk-field-rule);
+  --jk-focus: var(--jk-wine);
+
+  color: var(--jk-ink);
+  color-scheme: var(--jk-sheet-scheme, light);
+  font-variant-numeric: tabular-nums;
+}
+
+.jk-character-form .jk-header {
+  --jk-theme-switch-width: 50px;
+
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) var(--jk-theme-switch-width);
+  align-items: center;
+  gap: 6px 14px;
+  padding: 4px 0;
+}
+
+.jk-character-form .jk-profile-wrap {
+  position: relative;
+}
+
+.jk-character-form .jk-profile-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
-  background: #2B2134;
-  border: 1px solid #3A3548;
-  border-radius: 3px;
+  background: var(--jk-paper-tint);
+  border: 1px solid var(--jk-rule);
+  border-radius: 4px;
+  cursor: pointer;
 }
 
-.jk-header-info {
-  flex: 1;
+.jk-character-form .jk-header-info {
+  --jk-header-input-height: 34px;
+
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 280px);
+  align-items: end;
+  gap: 10px;
+}
+
+.jk-character-form .jk-header-info h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.jk-character-form .jk-header-info h1 input {
+  display: block;
+  height: var(--jk-header-input-height);
+  padding: 0 2px;
+  background: transparent;
+  color: var(--jk-ink);
+  border-bottom: 1px solid var(--jk-rule);
+  font: 700 clamp(18px, 3.2cqi, 26px)/1.25 var(--jk-font-body);
+}
+
+.jk-character-form .jk-character-details {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .jk-character-details summary {
+  width: fit-content;
+  padding: 5px 2px;
+  color: var(--jk-wine);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.jk-character-form .jk-character-details summary:hover {
+  text-decoration: underline;
+}
+
+.jk-character-form .jk-header-identity,
+.jk-character-form .jk-header-details-grid {
+  min-width: 0;
+  display: grid;
+  gap: 6px 12px;
+}
+
+.jk-character-form .jk-header-identity {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: end;
+}
+
+.jk-character-form .jk-header-identity :is(input, select) {
+  height: var(--jk-header-input-height);
+}
+
+.jk-character-form .jk-header-details-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px 0 6px;
+}
+
+.jk-character-form .jk-header-field {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.jk-character-form .jk-header :is(.jk-header-identity, .jk-header-details-grid) :is(input, select, .jk-header-treinamento) {
+  min-width: 0;
+  min-height: 27px;
+  padding: 2px 5px;
+  font: 500 13px/1.35 var(--jk-font-body);
+}
+
+.jk-character-form .jk-header-treinamento {
+  display: flex;
+  align-items: center;
+  color: var(--jk-wine);
+  border-bottom: 1px solid var(--jk-rule);
+  font-weight: 700;
+}
+
+.jk-character-form .jk-specialization-control,
+.jk-character-form .jk-level-control {
+  display: flex;
+  min-width: 0;
+  gap: 3px;
+}
+
+.jk-character-form .jk-level-control :is(input, button),
+.jk-character-form .jk-specialization-control button,
+.jk-character-form .jk-reset-profile-img {
   min-width: 0;
 }
 
-.jk-header-info h1 {
-  width: 100%;
-  margin: 0 0 12px;
+.jk-character-form :is(.jk-add-level, .jk-remove-level, .jk-reset-progression, .jk-reset-profile-img) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 27px;
+  margin: 0;
   padding: 0;
-  border: none;
-  background: transparent;
-}
-
-.jk-header-info h1 input[name="name"] {
-  width: 100%;
-  padding: 6px 12px 8px;
-
-  background: #1E1228;
-  color: #f0e0ff;
-
-  border: none;
-  border-bottom: 2px solid var(--jk-border-section);
+  color: var(--jk-wine);
+  background: var(--jk-paper-raised);
+  border: 1px solid var(--jk-field-rule);
   border-radius: 3px;
-
-  font-family: "Cinzel", serif;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-
-  text-align: center;
-  text-transform: none;
-  box-shadow: none;
 }
 
-.jk-header-info h1 input[name="name"]:hover,
-.jk-header-info h1 input[name="name"]:focus {
-  background: #1E1228;
-  color: #f0e0ff;
-  border-color: #3A3548;
-  border-bottom-color: var(--jk-border-section);
-  outline: none;
-  box-shadow: none;
-}
-
-/* ============================= */
-/* Grid dos campos do header     */
-/* ============================= */
-
-.jk-header-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.jk-header-row1 {
-  display: grid;
-  grid-template-columns: 2fr 2fr 1.5fr 1.5fr;
-  gap: 8px;
-  align-items: end;
-}
-
-.jk-header-row2 {
-  display: grid;
-  grid-template-columns: 2fr 1.8fr 0.8fr 2fr;
-  gap: 8px;
-  align-items: end;
-}
-
-.jk-header-grid label,
-.jk-header-row1 label,
-.jk-header-row2 label {
-  display: block;
-  margin-bottom: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #D4B8E8;
-}
-
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid input,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid select,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-level-control input,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-specialization-control input {
-  width: 100%;
-  min-height: 26px;
-  height: 30px;
-  padding: 5px 8px;
-
-  background: #332A3E;
-  color: #f0e0ff;
-
-  border: 1px solid #3A3548;
-  border-radius: 3px;
-
-  font-family: system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid input:hover,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid select:hover,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-level-control input:hover,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-specialization-control input:hover {
-  background: #332A3E;
-  border-color: #4A4460;
-}
-
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid input:focus,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-header-grid select:focus,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-level-control input:focus,
-.jiujitsu-kaisen.sheet.actor .jk-header .jk-specialization-control input:focus {
-  outline: none;
-  background: #332A3E;
-  border-color: #9b7fd4;
-  box-shadow: none;
-}
-
-.jk-header-grid select option {
-  background: #2B2134;
-  color: #f0e0ff;
-}
-
-.jk-field-grau select {
-  text-align: center;
-  text-align-last: center;
-}
-
-/* ============================= */
-/* Nível / Especialização        */
-/* ============================= */
-
-.jk-level-control,
-.jk-specialization-control {
+.jk-character-form .jk-level-control {
   position: relative;
-  width: 100%;
 }
 
-.jk-header-nivel {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 3px;
-}
-
-.jk-header-nivel input,
-.jk-level-control input {
-  padding-left: 22px;
-  padding-right: 22px;
+.jk-character-form .jk-header .jk-header-identity .jk-level-control input {
+  padding-inline: 26px;
   text-align: center;
 }
 
-.jk-specialization-control input {
-  padding-right: 24px;
-}
-
-.jk-add-level,
-.jk-remove-level {
+.jk-character-form .jk-level-control :is(.jk-add-level, .jk-remove-level) {
   position: absolute;
   top: 50%;
+  width: 20px;
+  height: 20px;
   transform: translateY(-50%);
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: transparent;
-  color: #9b7fd4;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  opacity: 0.85;
-  cursor: pointer;
+  border: 0;
 }
 
-.jk-reset-progression {
+.jk-character-form .jk-level-control .jk-remove-level {
+  inset-inline-start: 4px;
+}
+
+.jk-character-form .jk-level-control .jk-add-level {
+  inset-inline-end: 4px;
+}
+
+.jk-character-form .jk-level-control :is(.jk-add-level, .jk-remove-level)::before,
+.jk-character-form .jk-level-control .jk-add-level::after {
+  content: "";
+  grid-area: 1 / 1;
+}
+
+.jk-character-form .jk-level-control :is(.jk-add-level, .jk-remove-level)::before {
+  width: 8px;
+  border-top: 2px solid currentColor;
+}
+
+.jk-character-form .jk-level-control .jk-add-level::after {
+  height: 8px;
+  border-left: 2px solid currentColor;
+}
+
+.jk-character-form :is(.jk-add-level, .jk-remove-level, .jk-reset-progression, .jk-reset-profile-img):hover {
+  background: var(--jk-paper-tint);
+}
+
+.jk-character-form .jk-reset-profile-img {
   position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-
-  width: 14px;
-  height: 14px;
-  padding: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background: transparent;
-  color: #9b7fd4;
-
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-
-  opacity: 0.85;
-  cursor: pointer;
-}
-
-.jk-remove-level {
-  left: 6px;
-}
-
-.jk-add-level {
-  right: 6px;
-}
-
-.jk-add-level:hover,
-.jk-remove-level:hover,
-.jk-reset-progression:hover {
-  color: #f0e0ff;
-  background: transparent;
-  box-shadow: none;
-  opacity: 1;
-}
-
-.jk-add-level:focus,
-.jk-remove-level:focus,
-.jk-reset-progression:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-/* ============================= */
-/* Treinamento                   */
-/* ============================= */
-
-.jk-header-treinamento {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 30px;
-  min-height: 30px;
-  padding: 5px 8px;
-
-  background: #332A3E;
-  color: #f0e0ff;
-
-  border: 1px solid #3A3548;
-  border-radius: 3px;
-
-  font-family: system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: center;
-}
-
-/* ============================= */
-/* Imagem do Personagem          */
-/* ============================= */
-
-.jk-profile-wrap {
-  position: relative;
-  width: 130px;
-  height: 154px;
-  min-width: 130px;
-  flex: 0 0 130px;
-}
-
-.jk-profile-wrap .jk-profile-img {
-  width: 130px;
-  height: 154px;
-  display: block;
-  object-fit: cover;
-}
-
-.jk-reset-profile-img {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-
-  width: 22px;
-  height: 22px;
-  padding: 0;
-
-  background: rgba(20, 20, 28, 0.9);
-  border: 1px solid #9b7fd4;
-  border-radius: 4px;
-
-  cursor: pointer;
-
+  top: 3px;
+  right: 3px;
   opacity: 0;
   pointer-events: none;
-
-  transition:
-    opacity 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
 }
 
-.jk-reset-profile-img i {
-  position: absolute;
-
-  left: 50%;
-  top: 50%;
-
-  transform: translate(-50%, -50%);
-
-  color: #d4b8e8;
-  font-size: 10px;
-  line-height: 1;
-
-  pointer-events: none;
-}
-
-.jk-profile-wrap:hover .jk-reset-profile-img {
+.jk-character-form .jk-profile-wrap:is(:hover, :focus-within) .jk-reset-profile-img {
   opacity: 1;
   pointer-events: auto;
 }
 
-.jk-reset-profile-img:hover i {
-  color: #f0e0ff;
+.jk-character-form > .sheet-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 2px 7px;
+  margin: 10px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--jk-rule);
 }
 
-/* ============================= */
-/* Responsivo                    */
-/* ============================= */
+.jk-character-form > .sheet-tabs .item {
+  padding: 6px 7px;
+  border-bottom: 2px solid transparent;
+  color: var(--jk-ink-muted);
+  font-size: 13px;
+  letter-spacing: normal;
+}
 
-@media (max-width: 900px) {
-  .jk-header-row1,
-  .jk-header-row2 {
-    grid-template-columns: 1fr 1fr;
+.jk-character-form > .sheet-tabs .item:is(:hover, .active) {
+  color: var(--jk-wine);
+  background: transparent;
+}
+
+.jk-character-form > .sheet-tabs .item.active {
+  border-bottom-color: var(--jk-wine);
+}
+
+@container jk-character (max-width: 620px) {
+  .jk-character-form .jk-header-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .jk-character-form .jk-header-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jk-character-form .jk-header {
+    grid-template-columns: 56px minmax(0, 1fr) var(--jk-theme-switch-width);
+    gap: 9px;
   }
 }
 
-@media (max-width: 650px) {
-  .jk-header {
-    flex-direction: column;
+/* A preferência visual fica restrita às fichas de personagem e ao menu delas. */
+.jiujitsu-kaisen.sheet.actor:has(.jk-character-form[data-jk-theme="dark"]),
+.jk-inventory-context-menu[data-jk-theme="dark"] {
+  --jk-sheet-scheme: dark;
+  --jk-paper: #18141b;
+  --jk-paper-raised: #241e27;
+  --jk-paper-tint: #362833;
+  --jk-ink: #f0e8ee;
+  --jk-ink-muted: #c0b1bf;
+  --jk-wine: #df9dbb;
+  --jk-rule: #493b49;
+  --jk-field-rule: #887487;
+  --jk-sheet-card-title: #dbcdd7;
+  --jk-sheet-surface-soft: #2b232c;
+  --jk-sheet-good: #a1d3b0;
+  --jk-sheet-warning: #e4b985;
+  --jk-sheet-danger: #f0a1b0;
+  --jk-sheet-action-hover: #edb5ce;
+  --jk-accent-purple: var(--jk-wine);
+}
+
+.jk-character-form .jk-tema-toggle {
+  --jk-switch-thumb-size: 18px;
+  --jk-switch-inset: 3px;
+
+  position: relative;
+  align-self: start;
+  width: var(--jk-theme-switch-width);
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  background: #e8dce4;
+  border: 1px solid #b69fae;
+  border-radius: 999px;
+  color: #6b2545;
+  cursor: pointer;
+}
+
+.jk-character-form .jk-tema-toggle[aria-pressed="true"] {
+  background: #4e3445;
+  border-color: #9e768b;
+  color: #f5d7e6;
+}
+
+.jk-character-form .jk-tema-toggle:hover {
+  border-color: var(--jk-wine);
+}
+
+.jk-character-form .jk-tema-toggle:focus-visible {
+  outline: 2px solid var(--jk-wine);
+  outline-offset: 2px;
+}
+
+.jk-character-form .jk-tema-toggle::after {
+  content: "";
+  position: absolute;
+  top: var(--jk-switch-inset);
+  left: var(--jk-switch-inset);
+  width: var(--jk-switch-thumb-size);
+  height: var(--jk-switch-thumb-size);
+  border-radius: 50%;
+  background: #fff9fc;
+  box-shadow: 0 1px 3px #170f1752;
+  pointer-events: none;
+}
+
+.jk-character-form .jk-tema-toggle[aria-pressed="true"]::after {
+  transform: translateX(calc(var(--jk-theme-switch-width) - var(--jk-switch-thumb-size) - 2 * var(--jk-switch-inset) - 2px));
+}
+
+.jk-character-form .jk-tema-toggle i {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.jk-character-form .jk-tema-toggle .fa-sun {
+  right: 6px;
+}
+
+.jk-character-form .jk-tema-toggle .fa-moon {
+  left: 6px;
+}
+
+.jk-character-form[data-jk-theme="light"] .jk-tema-toggle .fa-moon,
+.jk-character-form[data-jk-theme="dark"] .jk-tema-toggle .fa-sun {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jk-character-form .jk-tema-toggle::after {
+    transition: transform 170ms ease;
   }
 
-  .jk-header-row1,
-  .jk-header-row2 {
-    grid-template-columns: 1fr;
+  .jiujitsu-kaisen.sheet.actor:has(.jk-character-form) > .window-content,
+  .jk-character-form :where(.jk-tema-toggle, .jk-profile-img, .jk-card, .jk-combat-box,
+    .jk-rd-box, .jk-attr-chip, .jk-training-card, .jk-training-progress,
+    .jk-carry-capacity, .jk-combat-list-table td, .jk-combat-list-table th,
+    .sheet-tabs .item, input, select, textarea) {
+    transition: background-color 170ms ease, border-color 170ms ease, color 170ms ease;
   }
 }
 
+.jk-character-form.jk-npc-form .jk-header {
+  grid-template-columns: 64px minmax(0, 1fr) var(--jk-theme-switch-width);
+}
 
+.jk-character-form.jk-npc-form > .sheet-tabs {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.jk-character-form.jk-npc-form .jk-npc-status .jk-top-combat-cards {
+  margin: 4px 0 0;
+}
+
+@container jk-character (max-width: 620px) {
+  .jk-character-form.jk-npc-form .jk-header {
+    grid-template-columns: 48px minmax(0, 1fr) var(--jk-theme-switch-width);
+  }
+}
+
+.jk-character-form .jk-character-progress-overview {
+  padding: 2px 6px 6px;
+  border-top: 1px solid var(--jk-rule);
+}
+
+.jk-character-form .jk-character-progress-overview :is(p, li) {
+  margin-block: 3px;
+  color: var(--jk-ink);
+  font-size: 12px;
+}

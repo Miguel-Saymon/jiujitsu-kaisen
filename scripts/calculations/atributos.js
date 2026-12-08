@@ -1,8 +1,7 @@
 import { calcularBonusTreinamentos } from "../trainings/training-calculations.js";
 
-export function calcularAtributos(system) {
+export function calcularAtributos(system, bonusTreinos = calcularBonusTreinamentos(system)) {
   const atributos = system.atributos ?? {};
-  const bonusTreinos = calcularBonusTreinamentos(system);
 
   for (const [key, atributo] of Object.entries(atributos)) {
     const valor = Number(atributo.valor) || 0;

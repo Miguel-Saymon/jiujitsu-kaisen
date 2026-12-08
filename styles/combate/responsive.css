@@ -1,11 +1,9 @@
-@media (max-width: 1100px) {
-    .jk-combate-top-row,
-    .jk-combate-mid-row {
-        grid-template-columns: 1fr;
-    }
+@container jk-character (max-width: 1030px) {
+  .jiujitsu-kaisen :is(.jk-combate-top-row, .jk-combate-mid-row) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-    .jk-rd-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
+  .jiujitsu-kaisen .jk-rd-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
-

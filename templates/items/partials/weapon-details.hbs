@@ -1,98 +1,11 @@
 <div class="jk-weapon-details">
-  <section class="jk-weapon-section">
-    <header class="jk-weapon-section__header">
-      <div>
-        <h3>Configuração</h3>
-        <p>Definições básicas de uso e proficiência da arma.</p>
-      </div>
-    </header>
-
-    <div class="jk-weapon-field-grid jk-weapon-field-grid--two">
-      <label class="jk-weapon-field">
-        <span>Proficiência</span>
-        <select name="system.arma.proficiencia">
-          {{#each proficienciasArma}}
-            <option value="{{value}}" {{#if (eq ../system.arma.proficiencia value)}}selected{{/if}}>{{label}}</option>
-          {{/each}}
-        </select>
-      </label>
-
-      <label class="jk-weapon-field">
-        <span>Propósito</span>
-        <select name="system.arma.proposito">
-          {{#each propositosArma}}
-            <option value="{{value}}" {{#if (eq ../system.arma.proposito value)}}selected{{/if}}>{{label}}</option>
-          {{/each}}
-        </select>
-      </label>
-
-      <label class="jk-weapon-field">
-        <span>Empunhadura</span>
-        <select name="system.arma.empunhadura">
-          {{#each empunhadurasArma}}
-            <option value="{{value}}" {{#if (eq ../system.arma.empunhadura value)}}selected{{/if}}>{{label}}</option>
-          {{/each}}
-        </select>
-      </label>
-
-      <div class="jk-weapon-field jk-weapon-ammo-field">
-        <span>Consumível</span>
-        <div class="jk-weapon-ammo-field__controls">
-          <select name="system.arma.consumivel">
-            {{#each consumiveisArma}}
-              <option value="{{value}}" {{#if (eq ../system.arma.consumivel value)}}selected{{/if}}>{{label}}</option>
-            {{/each}}
-          </select>
-          <input type="number" name="system.arma.municaoAtual" value="{{system.arma.municaoAtual}}" min="0" title="Munição ou recurso atual" placeholder="0" />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="jk-weapon-section">
-    <header class="jk-weapon-section__header">
-      <div>
-        <h3>Propriedades</h3>
-        <p>Características especiais aplicadas ao uso da arma.</p>
-      </div>
-    </header>
-
-    <div class="jk-weapon-properties">
-      <label><input type="checkbox" name="system.arma.propriedades.adaptavel" {{checked system.arma.propriedades.adaptavel}} /> <span>Adaptável</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.agil" {{checked system.arma.propriedades.agil}} /> <span>Ágil</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.alongada" {{checked system.arma.propriedades.alongada}} /> <span>Alongada</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.desbalanceada" {{checked system.arma.propriedades.desbalanceada}} /> <span>Desbalanceada</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.dupla" {{checked system.arma.propriedades.dupla}} /> <span>Dupla</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.versatil" {{checked system.arma.propriedades.versatil}} /> <span>Versátil</span></label>
-      <label><input type="checkbox" name="system.arma.propriedades.hibrida" {{checked system.arma.propriedades.hibrida}} /> <span>Híbrida</span></label>
-    </div>
-  </section>
-
   <section class="jk-weapon-section jk-weapon-rolls">
     <header class="jk-weapon-section__header">
       <div>
-        <h3>Rolagens</h3>
-        <p>Configure ataque, danos, crítico e alcance em blocos padronizados.</p>
+        <h3>Ataque e dano</h3>
+
       </div>
     </header>
-
-    <div class="jk-weapon-roll-card">
-      <h4>Ataque</h4>
-      <div class="jk-weapon-roll-grid jk-weapon-roll-grid--attack">
-        <label class="jk-weapon-field">
-          <span>Atributo</span>
-          <select name="system.arma.ataque.atributo">
-            {{#each atributos}}
-              <option value="{{value}}" {{#if (eq ../system.arma.ataque.atributo value)}}selected{{/if}}>{{label}}</option>
-            {{/each}}
-          </select>
-        </label>
-        <label class="jk-weapon-field">
-          <span>Bônus</span>
-          <input type="text" name="system.arma.ataque.bonus" value="{{system.arma.ataque.bonus}}" placeholder="+0" pattern="[+-]?[0-9]+" />
-        </label>
-      </div>
-    </div>
 
     <div class="jk-weapon-roll-card">
       <header class="jk-weapon-roll-card__header">
@@ -100,6 +13,10 @@
         <button class="jk-item-add-damage jk-weapon-icon-button" type="button" title="Adicionar dano"><i class="fas fa-plus"></i></button>
       </header>
 
+      <label class="jk-weapon-field">
+        <span>Dano alternativo de referência</span>
+        <input name="system.arma.danoAlternativo" type="text" value="{{system.arma.danoAlternativo}}" />
+      </label>
       <div class="jk-weapon-damage-list">
         {{#each weaponDamages as |dano|}}
           <div class="jk-weapon-damage-row" data-key="{{dano.key}}">
@@ -112,7 +29,7 @@
               <span>Atributo</span>
               <select name="system.arma.danos.{{dano.key}}.atributo">
                 {{#each ../atributos}}
-                  <option value="{{value}}" {{#if (eq dano.atributo value)}}selected{{/if}}>{{label}}</option>
+                  <option value="{{value}}" {{#if (jkEq dano.atributo value)}}selected{{/if}}>{{label}}</option>
                 {{/each}}
               </select>
             </label>
@@ -121,7 +38,7 @@
               <span>Tipo</span>
               <select name="system.arma.danos.{{dano.key}}.tipo">
                 {{#each ../tiposDano}}
-                  <option value="{{value}}" {{#if (eq dano.tipo value)}}selected{{/if}}>{{label}}</option>
+                  <option value="{{value}}" {{#if (jkEq dano.tipo value)}}selected{{/if}}>{{label}}</option>
                 {{/each}}
               </select>
             </label>
@@ -144,14 +61,93 @@
         </label>
         <label class="jk-weapon-field jk-weapon-field--wide">
           <span>Alcance</span>
-          <select name="system.arma.alcance">
-            {{#each alcances}}
-              <option value="{{value}}" {{#if (eq ../system.arma.alcance value)}}selected{{/if}}>{{label}}</option>
+          <input type="text" name="system.arma.alcance" value="{{system.arma.alcance}}" placeholder="Ex.: 12/24 m" />
+        </label>
+      </div>
+    </div>
+
+    <div class="jk-weapon-roll-card">
+      <h4>Ataque</h4>
+      <div class="jk-weapon-roll-grid jk-weapon-roll-grid--attack">
+        <label class="jk-weapon-field">
+          <span>Atributo</span>
+          <select name="system.arma.ataque.atributo">
+            {{#each atributos}}
+              <option value="{{value}}" {{#if (jkEq ../system.arma.ataque.atributo value)}}selected{{/if}}>{{label}}</option>
             {{/each}}
           </select>
+        </label>
+        <label class="jk-weapon-field">
+          <span>Bônus</span>
+          <input type="text" name="system.arma.ataque.bonus" value="{{system.arma.ataque.bonus}}" placeholder="+0" pattern="[+-]?[0-9]+" />
         </label>
       </div>
     </div>
   </section>
-</div>
 
+  <details class="jk-weapon-section jk-item-secondary">
+    <summary>Configuração da arma</summary>
+    <div class="jk-weapon-field-grid jk-weapon-field-grid--two">
+      <label class="jk-weapon-field"><span>Grupo</span><input name="system.arma.grupo" type="text" value="{{system.arma.grupo}}" /></label>
+    </div>
+
+    <div class="jk-weapon-field-grid jk-weapon-field-grid--two">
+      <label class="jk-weapon-field">
+        <span>Proficiência</span>
+        <select name="system.arma.proficiencia">
+          {{#each proficienciasArma}}
+            <option value="{{value}}" {{#if (jkEq ../system.arma.proficiencia value)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </label>
+
+      <label class="jk-weapon-field">
+        <span>Propósito</span>
+        <select name="system.arma.proposito">
+          {{#each propositosArma}}
+            <option value="{{value}}" {{#if (jkEq ../system.arma.proposito value)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </label>
+
+      <label class="jk-weapon-field">
+        <span>Empunhadura</span>
+        <select name="system.arma.empunhadura">
+          {{#each empunhadurasArma}}
+            <option value="{{value}}" {{#if (jkEq ../system.arma.empunhadura value)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </label>
+
+      <div class="jk-weapon-field jk-weapon-ammo-field">
+        <span>Consumível</span>
+        <div class="jk-weapon-ammo-field__controls">
+          <select name="system.arma.consumivel">
+            {{#each consumiveisArma}}
+              <option value="{{value}}" {{#if (jkEq ../system.arma.consumivel value)}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+          <input type="number" name="system.arma.municaoAtual" value="{{system.arma.municaoAtual}}" min="0" title="Munição ou recurso atual" placeholder="0" />
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <details class="jk-weapon-section jk-item-secondary">
+    <summary>Propriedades</summary>
+    <label class="jk-weapon-field">
+      <span>Propriedades da tabela</span>
+      <input name="system.arma.propriedadesTabela" type="text" value="{{system.arma.propriedadesTabela}}" />
+    </label>
+
+    <div class="jk-weapon-properties">
+      <label><input type="checkbox" name="system.arma.propriedades.adaptavel" {{checked system.arma.propriedades.adaptavel}} /> <span>Adaptável</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.agil" {{checked system.arma.propriedades.agil}} /> <span>Ágil</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.alongada" {{checked system.arma.propriedades.alongada}} /> <span>Alongada</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.desbalanceada" {{checked system.arma.propriedades.desbalanceada}} /> <span>Desbalanceada</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.dupla" {{checked system.arma.propriedades.dupla}} /> <span>Dupla</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.versatil" {{checked system.arma.propriedades.versatil}} /> <span>Versátil</span></label>
+      <label><input type="checkbox" name="system.arma.propriedades.hibrida" {{checked system.arma.propriedades.hibrida}} /> <span>Híbrida</span></label>
+    </div>
+  </details>
+</div>

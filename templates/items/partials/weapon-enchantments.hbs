@@ -14,7 +14,7 @@
           <span>{{label}}</span>
           <select name="system.arma.aprimoramentos.encantos.{{key}}">
             {{#each options}}
-              <option value="{{value}}" {{#if (eq ../value value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>
+              <option value="{{value}}" {{#if (jkEq ../value value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>
                 {{label}}
               </option>
             {{/each}}

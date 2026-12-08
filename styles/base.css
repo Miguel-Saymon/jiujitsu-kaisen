@@ -182,7 +182,6 @@ body.fmc-theme-light .jiujitsu-kaisen.sheet.actor {
 .jiujitsu-kaisen [role="button"]:focus,
 .jiujitsu-kaisen [role="button"]:focus-visible,
 .jiujitsu-kaisen [role="button"]:active {
-  outline: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
 }
@@ -225,23 +224,27 @@ body.fmc-theme-light .jiujitsu-kaisen.sheet.actor {
   text-shadow: none;
 }
 
-/* Layout principal - preservado do ZIP */
+/* Layout principal */
+
+.jiujitsu-kaisen.sheet.actor .jk-character-form {
+  container: jk-character / inline-size;
+  min-width: 0;
+}
 
 .jiujitsu-kaisen .jk-main-layout {
   display: grid;
-  grid-template-columns: 620px 340px;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
 
 .jiujitsu-kaisen .jk-left-column {
-  width: 620px;
-  max-width: 620px;
+  container: jk-main-column / inline-size;
+  min-width: 0;
 }
 
 .jiujitsu-kaisen .jk-right-column {
-  width: 340px;
-  max-width: 340px;
+  min-width: 0;
   align-self: start;
 }
 
@@ -267,7 +270,7 @@ body.fmc-theme-light .jiujitsu-kaisen.sheet.actor {
   border: none;
 
   background: transparent;
-  color: #d4b8e8;
+  color: var(--jk-card-heading, var(--jk-text-primary));
 
   text-align: center;
   font-family: var(--jk-font-title);
@@ -361,3 +364,10 @@ body.fmc-theme-light .jiujitsu-kaisen.sheet.actor {
 
 
 
+
+:is(.jiujitsu-kaisen.sheet.actor, .jk-item-sheet.sheet)
+  :is(button, a, summary, [tabindex], [role="button"]):focus-visible,
+:is(.jiujitsu-kaisen.sheet.actor, .jk-item-sheet.sheet) :is(input, select, textarea):focus {
+  outline: 2px solid var(--jk-focus, #7951a2) !important;
+  outline-offset: 2px;
+}

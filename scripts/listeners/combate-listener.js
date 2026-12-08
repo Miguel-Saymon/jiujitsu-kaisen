@@ -1,8 +1,11 @@
+import { podeEditarFicha, registrarEdicao } from "../helpers/permissoes.js";
+import { normalizarTipoEquipamento } from "../items/normalizar-item.js";
+import { formatarDescricaoDeItemChat } from "../helpers/formatters.js";
 import { rollWeaponAttack } from "../rolls/attack-rolls.js";
 
-const TIPOS_ITEM_INVENTARIO = ["arma", "equipamento", "consumivel", "tesouro"];
 
 const NOMES_ITEM_PADRAO = {
+  acao: "Nova Ação",
   arma: "Novo Ataque",
   equipamento: "Novo Equipamento",
   consumivel: "Novo Consumível",
@@ -33,7 +36,7 @@ function filtrarColecao(obj, prefixo) {
 export function registerCombatListener(sheet, html) {
   registrarAutoResizeCaracteristicas(html);
   registrarTooltipsDescricaoHabilidades(html);
-  html.find(".jk-create-habilidade-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-create-habilidade-item", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
     const categoria = String(event.currentTarget.dataset.category ?? "talento");
@@ -53,7 +56,7 @@ export function registerCombatListener(sheet, html) {
     sheet.actor.items.get(id)?.sheet?.render(true);
   });
 
-  html.find(".jk-delete-structured-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-delete-structured-item", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
     const id = String(event.currentTarget.dataset.itemId ?? "");
@@ -68,12 +71,12 @@ export function registerCombatListener(sheet, html) {
     if (item) await enviarItemEstruturadoParaChat(sheet.actor, item);
   });
 
-  html.find(".jk-create-actor-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-create-actor-item", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
     const itemType = event.currentTarget.dataset.itemType;
-    if (!TIPOS_ITEM_INVENTARIO.includes(itemType)) return;
+    if (!Object.hasOwn(NOMES_ITEM_PADRAO, itemType)) return;
 
     const [item] = await sheet.actor.createEmbeddedDocuments("Item", [{
       name: NOMES_ITEM_PADRAO[itemType],
@@ -94,7 +97,7 @@ export function registerCombatListener(sheet, html) {
   registrarOrdenacaoInventario(sheet, html);
   registrarOrdenacaoHabilidades(sheet, html);
   registrarMenuContextoInventario(sheet, html);
-  html.find(".jk-add-combat-row").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-add-combat-row", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -120,7 +123,7 @@ export function registerCombatListener(sheet, html) {
     sheet.render(true);
   });
 
-  html.find(".jk-remove-combat-row").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-remove-combat-row", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -170,7 +173,7 @@ export function registerCombatListener(sheet, html) {
     await enviarHabilidadeParaChat(sheet.actor, key);
   });
 
-  html.find(".jk-toggle-equipped").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-toggle-equipped", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -181,15 +184,15 @@ export function registerCombatListener(sheet, html) {
     if (!item) return;
 
     const categoria = obterCategoriaItem(item);
-    if (categoria !== "equipamento") {
-      ui.notifications?.warn("Apenas equipamentos podem ser equipados ou desequipados por esta lista.");
+    if (categoria !== "equipamento" && categoria !== "arma") {
+      ui.notifications?.warn("Apenas armas e equipamentos podem ser equipados ou desequipados por esta lista.");
       return;
     }
 
     const vaiEquipar = !Boolean(item.system?.equipado);
     const updates = [];
 
-    if (vaiEquipar && equipamentoEhVestimento(item)) {
+    if (vaiEquipar && categoria === "equipamento" && equipamentoEhVestimento(item)) {
       for (const outro of sheet.actor.items ?? []) {
         if (outro.id === item.id) continue;
         if (obterCategoriaItem(outro) !== "equipamento") continue;
@@ -202,12 +205,9 @@ export function registerCombatListener(sheet, html) {
 
     updates.push({ _id: item.id, "system.equipado": vaiEquipar });
     await sheet.actor.updateEmbeddedDocuments("Item", updates);
-    await atualizarDefesaEquipamentos(sheet.actor);
-
-    sheet.render(false);
   });
 
-  html.find(".jk-consume-ammo").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-consume-ammo", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -215,7 +215,6 @@ export function registerCombatListener(sheet, html) {
     if (!itemId) return;
 
     await consumirMunicaoOuRecurso(sheet.actor, itemId);
-    sheet.render(false);
   });
 
   html.find(".jk-roll-weapon-attack").on("click", async event => {
@@ -228,7 +227,7 @@ export function registerCombatListener(sheet, html) {
     await rollWeaponAttack(sheet.actor, itemId);
   });
 
-  html.find(".jk-delete-actor-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-delete-actor-item", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -236,8 +235,6 @@ export function registerCombatListener(sheet, html) {
     if (!itemId) return;
 
     await sheet.actor.deleteEmbeddedDocuments("Item", [itemId]);
-    await atualizarDefesaEquipamentos(sheet.actor);
-    sheet.render(true);
   });
 }
 
@@ -247,6 +244,7 @@ function obterItemDoEvento(actor, element) {
 }
 
 function registrarOrdenacaoInventario(sheet, html) {
+  if (!podeEditarFicha(sheet)) return;
   let draggedRow = null;
 
   html.find(".jk-drag-item[draggable='true']").on("dragstart", event => {
@@ -290,7 +288,6 @@ function registrarOrdenacaoInventario(sheet, html) {
     }));
 
     if (updates.length) await sheet.actor.updateEmbeddedDocuments("Item", updates);
-    sheet.render(false);
   });
 }
 
@@ -366,6 +363,7 @@ function registrarTooltipsDescricaoHabilidades(html) {
 }
 
 function registrarOrdenacaoHabilidades(sheet, html) {
+  if (!podeEditarFicha(sheet)) return;
   let draggedRow = null;
 
   html.find(".jk-drag-ability[draggable='true']").on("dragstart", event => {
@@ -418,49 +416,86 @@ function registrarOrdenacaoHabilidades(sheet, html) {
     });
 
     if (Object.keys(updateData).length) await sheet.actor.update(updateData);
-    sheet.render(false);
   });
 }
 
-function registrarMenuContextoInventario(sheet, html) {
-  const fecharMenu = () => document.querySelector(".jk-inventory-context-menu")?.remove();
+let fecharMenuInventario;
 
-  html.find(".jk-inventory-row").on("contextmenu", event => {
+function registrarMenuContextoInventario(sheet, html) {
+  const abrirMenu = event => {
     event.preventDefault();
     event.stopPropagation();
-    fecharMenu();
+    fecharMenuInventario?.();
 
-    const item = obterItemDoEvento(sheet.actor, event.currentTarget);
+    const acionador = event.currentTarget;
+    const item = obterItemDoEvento(sheet.actor, acionador);
     if (!item) return;
 
+    const linha = acionador.closest(".jk-inventory-row");
+    const nomeAtaque = linha?.querySelector(".jk-attack-menu-trigger");
     const menu = document.createElement("div");
     menu.className = "jk-inventory-context-menu";
-    menu.style.left = `${Math.min(event.originalEvent.clientX, window.innerWidth - 170)}px`;
-    menu.style.top = `${Math.min(event.originalEvent.clientY, window.innerHeight - 130)}px`;
+    menu.dataset.jkTheme = acionador.closest(".jk-character-form")?.dataset.jkTheme ?? "light";
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", nomeAtaque ? "Opções do ataque" : "Opções do item");
+    const editavel = podeEditarFicha(sheet);
+    const editar = nomeAtaque
+      ? '<button type="button" data-action="edit"><i class="fas fa-pen" aria-hidden="true"></i> ' + (editavel ? "Editar" : "Abrir") + "</button>"
+      : "";
+    const duplicar = editavel ? '<button type="button" data-action="duplicate"><i class="fas fa-copy" aria-hidden="true"></i> Duplicar</button>' : "";
+    const excluir = editavel ? '<button type="button" data-action="delete" class="is-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</button>' : "";
     menu.innerHTML = `
-      <button type="button" data-action="duplicate"><i class="fas fa-copy"></i> Duplicar</button>
-      <button type="button" data-action="chat"><i class="fas fa-comment"></i> Enviar ao chat</button>
-      <button type="button" data-action="delete" class="is-danger"><i class="fas fa-trash"></i> Excluir</button>
+      ${editar}
+      ${duplicar}
+      <button type="button" data-action="chat"><i class="fas fa-comment" aria-hidden="true"></i> Enviar ao chat</button>
+      ${excluir}
     `;
+
+    const controller = new AbortController();
+    const fechar = () => {
+      controller.abort();
+      menu.remove();
+      if (fecharMenuInventario === fechar) fecharMenuInventario = undefined;
+    };
+    fecharMenuInventario = fechar;
 
     menu.addEventListener("click", async menuEvent => {
       const action = menuEvent.target.closest("button")?.dataset?.action;
       if (!action) return;
-      fecharMenu();
+      fechar();
 
-      if (action === "duplicate") await duplicarItemDoAtor(sheet.actor, item);
+      if (action === "edit") item.sheet?.render(true);
+      if (action === "duplicate" && podeEditarFicha(sheet)) await duplicarItemDoAtor(sheet.actor, item);
       if (action === "chat") await enviarItemParaChat(sheet.actor, item);
-      if (action === "delete") {
+      if (action === "delete" && podeEditarFicha(sheet)) {
         await sheet.actor.deleteEmbeddedDocuments("Item", [item.id]);
-        await atualizarDefesaEquipamentos(sheet.actor);
       }
-
-      if (["duplicate", "delete"].includes(action)) sheet.render(true);
     });
 
     document.body.appendChild(menu);
-    setTimeout(() => document.addEventListener("click", fecharMenu, { once: true }), 0);
-  });
+    const pointer = event.originalEvent ?? event;
+    const origem = acionador.getBoundingClientRect();
+    const porTeclado = !pointer.clientX && !pointer.clientY;
+    const x = porTeclado ? origem.left : pointer.clientX;
+    const y = porTeclado ? origem.bottom : pointer.clientY;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
+
+    document.addEventListener("pointerdown", outsideEvent => {
+      if (!menu.contains(outsideEvent.target)) fechar();
+    }, { signal: controller.signal });
+    document.addEventListener("keydown", keyEvent => {
+      if (keyEvent.key !== "Escape") return;
+      keyEvent.preventDefault();
+      keyEvent.stopPropagation();
+      fechar();
+      nomeAtaque?.focus();
+    }, { capture: true, signal: controller.signal });
+    menu.querySelector("button")?.focus({ preventScroll: true });
+  };
+
+  html.find(".jk-inventory-row").on("contextmenu", abrirMenu);
+  html.find(".jk-attack-menu-trigger").on("click", abrirMenu);
 }
 
 function registrarAutoResizeCaracteristicas(html) {
@@ -506,7 +541,7 @@ async function enviarItemEstruturadoParaChat(actor, item) {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: item.type,
-    content: `<div class="jk-item-chat-card"><h3>${escapeHtml(item.name)}</h3>${meta ? `<p><strong>${escapeHtml(meta)}</strong></p>` : ""}<p>${escapeHtml(descricao).replace(/\n/g, "<br>")}</p></div>`
+    content: `<div class="jk-item-chat-card"><h3>${escapeHtml(item.name)}</h3>${meta ? `<p><strong>${escapeHtml(meta)}</strong></p>` : ""}<div>${formatarDescricaoDeItemChat(descricao)}</div></div>`
   });
 }
 
@@ -515,7 +550,7 @@ async function enviarItemParaChat(actor, item) {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: item.type,
-    content: `<div class="jk-item-chat-card"><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(descricao).replace(/\n/g, "<br>")}</p></div>`
+    content: `<div class="jk-item-chat-card"><h3>${escapeHtml(item.name)}</h3><div>${formatarDescricaoDeItemChat(descricao)}</div></div>`
   });
 }
 
@@ -551,27 +586,9 @@ async function consumirMunicaoOuRecurso(actor, itemId) {
   await item.update({ "system.arma.municaoAtual": Math.max(0, atual - 1) });
 }
 
-async function atualizarDefesaEquipamentos(actor) {
-  const total = calcularDefesaEquipamentos(actor.items);
-  await actor.update({ "system.combate.defesa.equipamentos": total });
-}
-
-function calcularDefesaEquipamentos(items) {
-  let total = 0;
-
-  for (const item of items ?? []) {
-    if (obterCategoriaItem(item) !== "equipamento") continue;
-    if (!item.system?.equipado) continue;
-
-    total += Number(item.system?.equipamento?.defesa) || 0;
-  }
-
-  return total;
-}
-
 function equipamentoEhVestimento(item) {
   const tipoUso = item.system?.equipamento?.tipoUso;
-  const tipo = item.system?.equipamento?.tipo;
+  const tipo = normalizarTipoEquipamento(item.system?.equipamento?.tipo);
   return tipoUso === "vestido" || tipo === "uniforme";
 }
 

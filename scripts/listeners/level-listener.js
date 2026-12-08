@@ -1,9 +1,13 @@
-import { obterEspecializacao, obterOpcoesEspecializacaoValidas } from "../helpers/especializacoes.js";
+import { podeAtualizar, podeEditarFicha } from "../helpers/permissoes.js";
+import { removerTreinosConcedidos } from "./ganhos-iniciais-listener.js";
+import { ATRIBUTOS_LABELS } from "../constants/atributos.js";
+import { obterEspecializacao, obterOpcoesEspecializacaoValidas, podeEscolherEspecializacao } from "../helpers/especializacoes.js";
 import { calcularRecursosAoSubirNivel } from "../calculations/progressao.js";
 import { obterGanhoPVAtualDoNivel } from "../calculations/recursos.js";
 import { obterModificadorAtributo } from "../helpers/atributos.js";
 
 export function registerLevelListener(sheet, html) {
+  if (!podeEditarFicha(sheet)) return;
   html.find(".jk-add-level").on("click", async () => {
     abrirDialogoAdicionarNivel(sheet);
   });
@@ -35,7 +39,7 @@ async function abrirDialogoAdicionarNivel(sheet) {
     .map(([chave, nome]) => `<option value="${chave}">${nome}</option>`)
     .join("");
 
-  new Dialog({
+  new foundry.appv1.api.Dialog({
     title: `Adicionar Nível ${proximoNivel}`,
     content: `
       <form>
@@ -58,19 +62,11 @@ async function abrirDialogoAdicionarNivel(sheet) {
           const especializacao =
             html.find("[name='especializacao']").val();
 
-if (proximoNivel === 1) {
-  await verificarAtributoInicial(actor, {
-    nivel: proximoNivel,
-    especializacao
-  });
-
-  return;
-}
-
-await verificarGanhoPV(actor, {
-  nivel: proximoNivel,
-  especializacao
-});
+          if (!podeEscolherEspecializacao(actor.system, especializacao)) {
+            ui.notifications.warn("A especialização escolhida não está disponível para este personagem.");
+            return false;
+          }
+          await escolherAtributoChave(actor, { nivel: proximoNivel, especializacao });
         }
       }
     },
@@ -78,71 +74,40 @@ await verificarGanhoPV(actor, {
   }).render(true);
 }
 
-async function verificarAtributoInicial(actor, novoNivel) {
-  const especializacao = obterEspecializacao(
-    novoNivel.especializacao
-  );
-
-  const atributosDisponiveis =
-    especializacao?.atributoRecurso ?? [];
-
-  if (atributosDisponiveis.length === 0) {
-    await adicionarNivel(actor, novoNivel);
+async function escolherAtributoChave(actor, novoNivel) {
+  const { nivel, especializacao } = novoNivel;
+  const regra = obterEspecializacao(especializacao);
+  const niveis = actor.system.progressao?.niveis ?? [];
+  const atributoConhecido = niveis.find(entrada => entrada.especializacao === especializacao && entrada.atributoChave)?.atributoChave;
+  if (atributoConhecido) {
+    await verificarGanhoPV(actor, { ...novoNivel, atributoChave: atributoConhecido });
     return;
   }
 
-  const nomesAtributos = {
-    inteligencia: "Inteligência",
-    sabedoria: "Sabedoria",
-    presenca: "Presença"
-  };
-
-  const opcoesAtributos = atributosDisponiveis
-    .map((atributo) => {
-      return `
-        <option value="${atributo}">
-          ${nomesAtributos[atributo] ?? atributo}
-        </option>
-      `;
-    })
-    .join("");
-
-  new Dialog({
-    title: "Atributo do Recurso Inicial",
-    content: `
-      <form>
-        <p>
-          Esta especialização adiciona um modificador de atributo
-          aos Pontos de Energia iniciais.
-        </p>
-
-        <div class="form-group">
-          <label>Atributo</label>
-          <select name="atributoInicial">
-            ${opcoesAtributos}
-          </select>
-        </div>
-      </form>
-    `,
+  const opcoes = regra.atributosChave.map(atributo =>
+    `<option value="${atributo}">${ATRIBUTOS_LABELS[atributo] ?? atributo}</option>`
+  ).join("");
+  new foundry.appv1.api.Dialog({
+    title: "Atributo-chave da especialização · Livro, p. 44",
+    content: `<form><label>Atributo-chave <select name="atributoChave">${opcoes}</select></label></form>`,
     buttons: {
-      cancelar: {
-        label: "Cancelar"
-      },
-
-      confirmar: {
-        label: "Confirmar",
-        callback: async (html) => {
-          const atributoInicial =
-            html.find("[name='atributoInicial']").val();
-
-          await adicionarNivel(actor, {
-            ...novoNivel,
-            atributoInicial
-          });
+      continuar: {
+        label: "Continuar",
+        callback: async html => {
+          const atributoChave = html.find('[name="atributoChave"]').val();
+          if (!regra.atributosChave.includes(atributoChave)) return false;
+          const novo = { ...novoNivel, atributoChave };
+          if (nivel === 1) {
+            if (regra.atributoRecurso.includes(atributoChave)) novo.atributoInicial = atributoChave;
+            await adicionarNivel(actor, novo);
+          } else {
+            await verificarGanhoPV(actor, novo);
+          }
         }
-      }
+      },
+      cancelar: { label: "Cancelar" }
     },
-    default: "confirmar"
+    default: "continuar"
   }).render(true);
 }
 
@@ -157,7 +122,7 @@ async function verificarGanhoPV(actor, novoNivel) {
   const bonusConTexto =
   `${modCon >= 0 ? "+ " : "- "}${Math.abs(modCon)} (CON)`;
 
-  new Dialog({
+  new foundry.appv1.api.Dialog({
     title: "Ganho de Pontos de Vida",
 
 content: `
@@ -216,6 +181,10 @@ content: `
         callback: async (html) => {
           const metodo =
             html.find("[name='metodoPV']").val();
+          if (!["fixo", "rolagem", "vantagem"].includes(metodo)) {
+            ui.notifications.warn("Escolha um método de ganho de PV.");
+            return false;
+          }
 
           let pvBase = 0;
 
@@ -247,12 +216,13 @@ content: `
             });
           }
 
-          const pvGanho = Math.max(1, pvBase + modCon);
+          const modAtual = Number(actor.system.atributos?.constituicao?.mod) || 0;
+          const pvGanho = Math.max(1, pvBase + modAtual);
 
           await adicionarNivel(actor, {
             ...novoNivel,
             pvBase,
-            pvModConAplicado: modCon,
+            pvModConAplicado: modAtual,
             pvGanho
           });
         }
@@ -264,7 +234,13 @@ content: `
 }
 
 async function adicionarNivel(actor, novoNivel) {
+  if (!podeAtualizar(actor)) return;
   const system = actor.system;
+  if ((Number(system.info?.nivel) || 0) + 1 !== novoNivel.nivel
+    || !podeEscolherEspecializacao(system, novoNivel.especializacao)) {
+    ui.notifications.warn("A progressão mudou enquanto o diálogo estava aberto. Abra-o novamente.");
+    return;
+  }
 
   const especializacao = obterEspecializacao(
     novoNivel.especializacao
@@ -291,6 +267,7 @@ async function adicionarNivel(actor, novoNivel) {
       ...nivelPersistido,
       pvBase,
       pvModConAplicado: modCon,
+      cdAnterior: system.combate?.cd?.atributo ?? "",
       pvGanho: Math.max(1, pvBase + modCon)
     };
   }
@@ -307,6 +284,7 @@ async function adicionarNivel(actor, novoNivel) {
   updateData["system.progressao.niveis"] = niveisAtuais;
 
 if (nivelPersistido.nivel === 1) {
+  updateData["system.combate.cd.atributo"] = nivelPersistido.atributoChave;
   updateData["system.progressao.pvInicialAplicado"] = true;
 
 if (nivelPersistido.atributoInicial) {
@@ -344,7 +322,7 @@ async function confirmarRemoverUltimoNivel(sheet) {
   const ultimoNivel = niveisAtuais[niveisAtuais.length - 1];
   const especializacao = obterEspecializacao(ultimoNivel.especializacao);
 
-  new Dialog({
+  new foundry.appv1.api.Dialog({
     title: "Remover Último Nível",
     content: `
       <p>
@@ -364,7 +342,7 @@ async function confirmarRemoverUltimoNivel(sheet) {
       confirmar: {
         label: "Confirmar",
         callback: async () => {
-          await removerUltimoNivel(actor);
+          await removerUltimoNivel(actor, ultimoNivel);
         }
       }
     },
@@ -372,7 +350,8 @@ async function confirmarRemoverUltimoNivel(sheet) {
   }).render(true);
 }
 
-async function removerUltimoNivel(actor) {
+async function removerUltimoNivel(actor, confirmado) {
+  if (!podeAtualizar(actor)) return;
   const system = actor.system;
 
   const niveisAtuais = foundry.utils.deepClone(
@@ -382,6 +361,11 @@ async function removerUltimoNivel(actor) {
   if (niveisAtuais.length === 0) return;
 
   const ultimoNivel = niveisAtuais.pop();
+  if (ultimoNivel.nivel !== confirmado.nivel || ultimoNivel.especializacao !== confirmado.especializacao
+    || Number(system.info?.nivel) !== ultimoNivel.nivel) {
+    ui.notifications.warn("O último nível mudou. Confira o histórico antes de remover.");
+    return;
+  }
   const especializacao = obterEspecializacao(ultimoNivel.especializacao);
 
   if (!especializacao) {
@@ -389,7 +373,7 @@ async function removerUltimoNivel(actor) {
     return;
   }
 
-  const novoNivel = niveisAtuais.length;
+  const novoNivel = ultimoNivel.nivel - 1;
   const updateData = {
     "system.info.nivel": novoNivel,
     "system.progressao.niveis": niveisAtuais
@@ -402,6 +386,8 @@ async function removerUltimoNivel(actor) {
   );
 
   if (ultimoNivel.nivel === 1) {
+    removerTreinosConcedidos(ultimoNivel, updateData);
+    restaurarAtributoCd(system, ultimoNivel, updateData);
     updateData["system.progressao.atributoInicial"] = "";
     updateData["system.progressao.bonusAtributoInicial"] = 0;
     updateData["system.progressao.pvInicialAplicado"] = false;
@@ -490,17 +476,23 @@ async function removerUltimoNivel(actor) {
   ui.notifications.info(`Nível ${ultimoNivel.nivel} removido.`);
 }
 
+function restaurarAtributoCd(system, inicial, changes) {
+  if (inicial?.cdAnterior && system.combate?.cd?.atributo === inicial.atributoChave) {
+    changes["system.combate.cd.atributo"] = inicial.cdAnterior;
+  }
+}
+
 async function confirmarResetProgressao(sheet) {
   const actor = sheet.actor;
 
-  new Dialog({
+  new foundry.appv1.api.Dialog({
     title: "Resetar Progressão",
     content: `
       <p>
         Tem certeza que deseja remover toda a progressão deste personagem?
       </p>
       <p>
-        Isso retornará o nível para 0 e limpará especializações registradas.
+        Isso retornará o nível para 0 e limpará especializações, recursos de progressão e treinamentos concedidos por este assistente. Os itens continuam na ficha.
       </p>
     `,
     buttons: {
@@ -511,7 +503,8 @@ async function confirmarResetProgressao(sheet) {
       confirmar: {
         label: "Confirmar",
         callback: async () => {
-          await actor.update({
+          if (!podeAtualizar(actor)) return false;
+          const changes = {
             "system.info.nivel": 0,
 
             "system.progressao.atributoInicial": "",
@@ -527,7 +520,11 @@ async function confirmarResetProgressao(sheet) {
             "system.recursos.estamina.max": 0,
             "system.recursos.integridade.atual": 0,
             "system.recursos.integridade.max": 0
-          });
+          };
+          const inicial = actor.system.progressao?.niveis?.find(entrada => entrada.nivel === 1);
+          removerTreinosConcedidos(inicial, changes);
+          restaurarAtributoCd(actor.system, inicial, changes);
+          await actor.update(changes);
 
           ui.notifications.info("Progressão resetada.");
         }

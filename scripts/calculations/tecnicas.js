@@ -1,3 +1,4 @@
+import { filtrarRegistrosLegados, obterChavesConvertidas } from "../items/colecoes-legadas.js";
 import { ATRIBUTOS } from "../constants/atributos.js";
 import { obterBonusTreino, obterNivel } from "../helpers/proficiencia.js";
 
@@ -10,7 +11,7 @@ const ATRIBUTOS_VALIDOS = new Set([
   ATRIBUTOS.PRESENCA
 ]);
 
-export function calcularPerfilTecnicas(system) {
+export function calcularPerfilTecnicas(system, items = []) {
   const perfil = system.tecnicas?.perfil;
   if (!perfil) return null;
 
@@ -27,9 +28,10 @@ export function calcularPerfilTecnicas(system) {
   const baseComum = 10 + metadeNivel + modificador + bonusTreino;
   const cdTecnica = baseComum + outrosCdTecnica;
   const cdAmaldicoada = baseComum + outrosCdAmaldicoada;
-  const feiticosConhecidos = Array.isArray(system.tecnicas?.feiticosLista)
-    ? system.tecnicas.feiticosLista.length
-    : 0;
+  const chavesConvertidas = obterChavesConvertidas(items);
+  const legados = filtrarRegistrosLegados(system.tecnicas?.feiticosLista, "tecnicas.feiticosLista", chavesConvertidas);
+  const estruturados = Array.from(items).filter(item => item.type === "feitico").length;
+  const feiticosConhecidos = Object.keys(legados).length + estruturados;
 
   perfil.atributoPrincipal = override;
   perfil.feiticosConhecidos = feiticosConhecidos;

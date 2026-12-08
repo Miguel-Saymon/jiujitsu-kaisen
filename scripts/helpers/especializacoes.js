@@ -10,6 +10,8 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 6,
     recursoInicial: 4,
     recursoPorNivel: 4,
+    atributosChave: [ATRIBUTOS.FORCA, ATRIBUTOS.DESTREZA],
+    requisitosMulticlasse: [ATRIBUTOS.FORCA, ATRIBUTOS.DESTREZA],
     atributoRecurso: [],
     recurso: RECURSOS.PE
   },
@@ -21,6 +23,8 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 6,
     recursoInicial: 4,
     recursoPorNivel: 4,
+    atributosChave: [ATRIBUTOS.FORCA, ATRIBUTOS.DESTREZA, ATRIBUTOS.SABEDORIA],
+    requisitosMulticlasse: [ATRIBUTOS.FORCA, ATRIBUTOS.DESTREZA],
     atributoRecurso: [],
     recurso: RECURSOS.PE
   },
@@ -32,6 +36,8 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 5,
     recursoInicial: 6,
     recursoPorNivel: 6,
+    atributosChave: [ATRIBUTOS.INTELIGENCIA, ATRIBUTOS.SABEDORIA],
+    requisitosMulticlasse: [ATRIBUTOS.INTELIGENCIA, ATRIBUTOS.SABEDORIA],
     atributoRecurso: [
       ATRIBUTOS.INTELIGENCIA,
       ATRIBUTOS.SABEDORIA
@@ -46,6 +52,8 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 5,
     recursoInicial: 5,
     recursoPorNivel: 5,
+    atributosChave: [ATRIBUTOS.PRESENCA, ATRIBUTOS.SABEDORIA],
+    requisitosMulticlasse: [ATRIBUTOS.PRESENCA, ATRIBUTOS.SABEDORIA],
     atributoRecurso: [
       ATRIBUTOS.PRESENCA,
       ATRIBUTOS.SABEDORIA
@@ -60,6 +68,8 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 5,
     recursoInicial: 5,
     recursoPorNivel: 5,
+    atributosChave: [ATRIBUTOS.PRESENCA, ATRIBUTOS.SABEDORIA],
+    requisitosMulticlasse: [ATRIBUTOS.PRESENCA, ATRIBUTOS.SABEDORIA],
     atributoRecurso: [
       ATRIBUTOS.PRESENCA,
       ATRIBUTOS.SABEDORIA
@@ -74,13 +84,15 @@ export const ESPECIALIZACOES = {
     pvFixoPorNivel: 7,
     recursoInicial: 4,
     recursoPorNivel: 4,
+    atributosChave: [ATRIBUTOS.FORCA, ATRIBUTOS.DESTREZA, ATRIBUTOS.CONSTITUICAO, ATRIBUTOS.INTELIGENCIA, ATRIBUTOS.SABEDORIA, ATRIBUTOS.PRESENCA],
+    requisitosMulticlasse: [],
     atributoRecurso: [],
     recurso: RECURSOS.ESTAMINA
   }
 };
 
 export function obterEspecializacao(chave) {
-  return ESPECIALIZACOES[chave] ?? null;
+  return Object.hasOwn(ESPECIALIZACOES, chave) ? ESPECIALIZACOES[chave] : null;
 }
 
 export function obterOpcoesEspecializacao() {
@@ -105,20 +117,19 @@ export function personagemTemProgressao(system) {
 }
 
 export function podeEscolherEspecializacao(system, especializacao) {
-  const temProgressao = personagemTemProgressao(system);
-  const ehRestringido = personagemEhRestringido(system);
+  const regra = obterEspecializacao(especializacao);
+  if (!regra) return false;
+  const niveis = system.progressao?.niveis ?? [];
+  if (!niveis.length) return true;
+  if (personagemEhRestringido(system)) return especializacao === ESPECIALIZACAO_CHAVES.RESTRINGIDO;
+  if (especializacao === ESPECIALIZACAO_CHAVES.RESTRINGIDO) return false;
+  if (niveis.some(nivel => nivel.especializacao === especializacao)) return true;
 
-  if (!temProgressao) return true;
-
-  if (ehRestringido) {
-  return especializacao === ESPECIALIZACAO_CHAVES.RESTRINGIDO;
-  }
-
-  if (especializacao === ESPECIALIZACAO_CHAVES.RESTRINGIDO) {
-    return false;
-  }
-
-  return true;
+  // Livro, pp. 47, 49, 63, 78, 90 e 102.
+  return regra.requisitosMulticlasse.some(chave => {
+    const atributo = system.atributos?.[chave];
+    return Number(atributo?.valorEfetivo ?? atributo?.valor) >= 16;
+  });
 }
 
 export function obterOpcoesEspecializacaoValidas(system) {

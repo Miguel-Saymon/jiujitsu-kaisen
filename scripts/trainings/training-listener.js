@@ -1,3 +1,4 @@
+import { podeEditarFicha } from "../helpers/permissoes.js";
 import {
   TRAINING_APTITUDE_OPTIONS,
   TRAINING_PHYSICAL_ATTRIBUTE_OPTIONS,
@@ -27,6 +28,7 @@ export function registerTrainingListener(sheet, html) {
     if (recolhido) sheet._jkCollapsedTrainings.add(key);
     else sheet._jkCollapsedTrainings.delete(key);
   });
+  if (!podeEditarFicha(sheet)) return;
   registrarReordenacaoTreinamentos(sheet, html);
 
   html.find(".jk-training-stage-input").on("change", async event => {
@@ -69,8 +71,13 @@ export function registerTrainingListener(sheet, html) {
       limparEscolhaAoDesmarcar(sheet, treino, etapa, updateData);
     }
 
+    if (!podeEditarFicha(sheet)) return;
+    const previsto = foundry.utils.deepClone(sheet.actor.system);
+    for (const [path, value] of Object.entries(updateData)) {
+      foundry.utils.setProperty(previsto, path.slice("system.".length), value);
+    }
+    Object.assign(updateData, obterAjustesRecursosAoNovoMaximo(previsto));
     await sheet.actor.update(updateData, { render: false });
-    await ajustarRecursosAoNovoMaximo(sheet.actor);
     rerenderPreservandoAba(sheet, html);
   });
 
@@ -199,7 +206,7 @@ async function prepararRemocaoSequencial(sheet, treino, numeroEtapa, updateData)
 }
 
 async function confirmarExcecao({ title, content, yes }) {
-  return Dialog.confirm({
+  return foundry.appv1.api.Dialog.confirm({
     title,
     content,
     yes: () => true,
@@ -267,7 +274,7 @@ function ficaraCompleto(system, treino, etapaAlterada, novoValor) {
 
 async function escolherAtributosFisicos() {
   const optionsHtml = montarOptions(TRAINING_PHYSICAL_ATTRIBUTE_OPTIONS, "", true);
-  const result = await Dialog.prompt({
+  const result = await foundry.appv1.api.Dialog.prompt({
     title: "Potencial Físico — 2ª Etapa",
     content: `
       <form class="jk-training-dialog-form">
@@ -297,7 +304,7 @@ async function escolherAtributosFisicos() {
 
 async function escolherOpcao({ title, label, options, value = "" }) {
   const optionsHtml = montarOptions(options, value, false);
-  const result = await Dialog.prompt({
+  const result = await foundry.appv1.api.Dialog.prompt({
     title,
     content: `
       <form class="jk-training-dialog-form">
@@ -342,12 +349,12 @@ function atualizarBarraProgresso(card) {
   if (fill) fill.style.width = `${percentual}%`;
 }
 
-async function ajustarRecursosAoNovoMaximo(actor) {
-  const efetivos = calcularRecursosEfetivos(actor.system);
+function obterAjustesRecursosAoNovoMaximo(system) {
+  const efetivos = calcularRecursosEfetivos(system);
   const updateData = {};
 
   for (const recurso of ["pv", "pe", "estamina"]) {
-    const atual = Number(actor.system.recursos?.[recurso]?.atual) || 0;
+    const atual = Number(system.recursos?.[recurso]?.atual) || 0;
     const maximo = Number(efetivos?.[recurso]?.total) || 0;
 
     if (maximo >= 0 && atual > maximo) {
@@ -355,9 +362,7 @@ async function ajustarRecursosAoNovoMaximo(actor) {
     }
   }
 
-  if (Object.keys(updateData).length) {
-    await actor.update(updateData, { render: false });
-  }
+  return updateData;
 }
 
 function rerenderPreservandoAba(sheet, html) {
@@ -372,66 +377,167 @@ function rerenderPreservandoAba(sheet, html) {
 
 function registrarReordenacaoTreinamentos(sheet, html) {
   const grid = html.find(".jk-training-grid")[0];
-  if (!grid) return;
+  if (!grid || !sheet.isEditable || grid.children.length < 2) return;
 
-  let cardArrastado = null;
+  grid.classList.add("is-reorderable");
+  let gestoAtivo = false;
+  let salvando = false;
+  grid.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || gestoAtivo || salvando) return;
+    const card = event.target.closest(".jk-training-card");
+    if (card?.parentElement !== grid) return;
+    if (event.target.closest("button, input, select, textarea, label, details, a, [contenteditable]")) return;
+    if (event.pointerType === "touch" && !event.target.closest(".jk-training-card-header")) return;
 
-  html.find(".jk-training-drag-handle").each((_, handle) => {
-    handle.addEventListener("dragstart", event => {
-      const card = handle.closest(".jk-training-card");
-      if (!card) return;
+    event.preventDefault();
+    gestoAtivo = true;
+    const eventos = new AbortController();
+    const { signal } = eventos;
+    const { pointerId, clientX: inicioX, clientY: inicioY } = event;
+    const cards = Array.from(grid.children);
+    let x = inicioX;
+    let y = inicioY;
+    let alvo;
+    let antes;
+    let previa;
+    let quadro;
+    let deslocX;
+    let deslocY;
+    let painel = grid.parentElement;
+    while (painel && !/(auto|scroll)/.test(getComputedStyle(painel).overflowY)) {
+      painel = painel.parentElement;
+    }
 
-      cardArrastado = card;
-      card.classList.add("is-dragging");
+    function marcarDestino(novoAlvo, novoAntes) {
+      if (novoAlvo === alvo && novoAntes === antes) return;
+      alvo?.classList.remove("is-drop-before", "is-drop-after");
+      alvo = novoAlvo;
+      antes = novoAntes;
+      alvo?.classList.add(antes ? "is-drop-before" : "is-drop-after");
+    }
 
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", card.dataset.trainingKey ?? "");
+    function atualizarDestino() {
+      const area = grid.getBoundingClientRect();
+      const visivel = painel?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+      if (x < area.left - 12 || x > area.right + 12
+        || y < Math.max(area.top - 12, visivel.top) || y > Math.min(area.bottom + 12, visivel.bottom)) {
+        marcarDestino(undefined);
+        return;
       }
-    });
 
-    handle.addEventListener("dragend", () => {
-      cardArrastado?.classList.remove("is-dragging");
-      grid.querySelectorAll(".jk-training-card.is-drag-over").forEach(card => {
-        card.classList.remove("is-drag-over");
-      });
-      cardArrastado = null;
-    });
-  });
+      const multi = getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1;
+      grid.classList.toggle("is-multicolumn", multi);
+      let vizinho;
+      let menorDistancia = Infinity;
+      let inserirAntes;
+      for (const item of cards) {
+        const rect = item.getBoundingClientRect();
+        const dx = Math.max(rect.left - x, x - rect.right, 0);
+        const dy = Math.max(rect.top - y, y - rect.bottom, 0);
+        const distancia = Math.hypot(dx, dy);
+        if (distancia >= menorDistancia) continue;
+        menorDistancia = distancia;
+        vizinho = item;
+        inserirAntes = multi ? x < rect.left + rect.width / 2 : y < rect.top + rect.height / 2;
+      }
+      marcarDestino(vizinho === card ? undefined : vizinho, inserirAntes);
+    }
 
-  html.find(".jk-training-card").each((_, card) => {
-    card.addEventListener("dragover", event => {
-      if (!cardArrastado || card === cardArrastado) return;
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      card.classList.add("is-drag-over");
-    });
+    function desenhar() {
+      if (!grid.isConnected || !grid.getClientRects().length) {
+        limpar();
+        return;
+      }
+      previa.style.transform = `translate(${x - deslocX}px, ${y - deslocY}px)`;
+      if (painel) {
+        const limite = painel.getBoundingClientRect();
+        if (x >= limite.left && x <= limite.right && y >= limite.top && y <= limite.bottom) {
+          const margem = 32;
+          const velocidade = 10;
+          if (y < limite.top + margem) painel.scrollTop -= velocidade;
+          if (y > limite.bottom - margem) painel.scrollTop += velocidade;
+        }
+      }
+      atualizarDestino();
+      quadro = requestAnimationFrame(desenhar);
+    }
 
-    card.addEventListener("dragleave", event => {
-      if (!card.contains(event.relatedTarget)) card.classList.remove("is-drag-over");
-    });
+    function limpar() {
+      eventos.abort();
+      cancelAnimationFrame(quadro);
+      marcarDestino(undefined);
+      previa?.remove();
+      card.classList.remove("is-dragging");
+      grid.classList.remove("is-reordering", "is-multicolumn");
+      gestoAtivo = false;
+    }
 
-    card.addEventListener("drop", async event => {
-      if (!cardArrastado || card === cardArrastado) return;
-      event.preventDefault();
-      event.stopPropagation();
-      card.classList.remove("is-drag-over");
+    window.addEventListener("pointermove", movimento => {
+      if (movimento.pointerId !== pointerId) return;
+      x = movimento.clientX;
+      y = movimento.clientY;
+      if (previa || Math.hypot(x - inicioX, y - inicioY) < 6) return;
 
       const rect = card.getBoundingClientRect();
-      const distanciaVertical = Math.abs(event.clientY - (rect.top + rect.height / 2));
-      const distanciaHorizontal = Math.abs(event.clientX - (rect.left + rect.width / 2));
-      const inserirAntes = distanciaVertical > distanciaHorizontal
-        ? event.clientY < rect.top + rect.height / 2
-        : event.clientX < rect.left + rect.width / 2;
+      deslocX = inicioX - rect.left;
+      deslocY = inicioY - rect.top;
+      previa = document.createElement("div");
+      previa.className = "jk-training-tab jk-training-drag-preview";
+      previa.inert = true;
+      previa.setAttribute("aria-hidden", "true");
+      previa.style.width = `${rect.width}px`;
+      const estilo = getComputedStyle(card);
+      for (const variavel of ["--jk-paper", "--jk-paper-raised", "--jk-paper-tint", "--jk-rule",
+        "--jk-ink", "--jk-ink-muted", "--jk-wine", "--jk-font-body",
+        "--jk-sheet-scheme", "--jk-sheet-good", "--jk-sheet-warning"]) {
+        previa.style.setProperty(variavel, estilo.getPropertyValue(variavel));
+      }
+      previa.append(card.cloneNode(true));
+      document.body.append(previa);
+      card.classList.add("is-dragging");
+      grid.classList.add("is-reordering");
+      desenhar();
+    }, { signal });
 
-      grid.insertBefore(cardArrastado, inserirAntes ? card : card.nextSibling);
+    window.addEventListener("pointerup", async fim => {
+      if (fim.pointerId !== pointerId) return;
+      if (previa) {
+        x = fim.clientX;
+        y = fim.clientY;
+        atualizarDestino();
+      }
 
-      const ordem = Array.from(grid.querySelectorAll(".jk-training-card"))
-        .map(item => item.dataset.trainingKey)
-        .filter(Boolean);
+      const destino = alvo;
+      const referencia = antes ? destino : destino?.nextElementSibling;
+      limpar();
+      if (!destino || referencia === card || referencia === card.nextElementSibling) return;
 
-      await sheet.actor.update({ "system.treinamentos.ordem": ordem }, { render: false });
-    });
+      const reordenados = cards.filter(item => item !== card);
+      const indice = reordenados.indexOf(destino) + Number(referencia !== destino);
+      reordenados.splice(indice, 0, card);
+      const ordem = reordenados.map(item => item.dataset.trainingKey).filter(Boolean);
+
+      salvando = true;
+      try {
+        await sheet.actor.update({ "system.treinamentos.ordem": ordem }, { render: false });
+        if (grid.isConnected) grid.insertBefore(card, referencia);
+      } catch (erro) {
+        console.error("Jiujitsu-Kaisen | Erro ao reordenar treinamentos", erro);
+        ui.notifications.error("Não foi possível salvar a ordem dos treinamentos.");
+      } finally {
+        salvando = false;
+      }
+    }, { signal });
+
+    window.addEventListener("pointercancel", cancelamento => {
+      if (cancelamento.pointerId === pointerId) limpar();
+    }, { signal });
+    window.addEventListener("blur", limpar, { signal });
+    window.addEventListener("keydown", tecla => {
+      if (tecla.key !== "Escape") return;
+      tecla.stopPropagation();
+      limpar();
+    }, { signal, capture: true });
   });
 }
 

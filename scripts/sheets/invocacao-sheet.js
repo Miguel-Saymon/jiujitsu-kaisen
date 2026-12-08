@@ -1,3 +1,8 @@
+import { podeEditarFicha } from "../helpers/permissoes.js";
+import { obterChavesConvertidas, filtrarRegistrosLegados } from "../items/colecoes-legadas.js";
+import { GRAUS_INVOCACAO, TIPOS_INVOCACAO } from "../constants/invocacoes.js";
+import { calcularBasesInvocacao, calcularBonusPericiaInvocacao } from "../calculations/invocacoes.js";
+import { ALCANCES } from "../items/item-config.js";
 import { importarItemSoltoNoActor } from "../helpers/structured-item-drop.js";
 import { registerInvocacaoListener } from "../listeners/invocacao-listener.js";
 
@@ -34,13 +39,11 @@ const PERICIAS_INVOCACAO = [
   ["persuasao", "Persuasão", "presenca"]
 ];
 
-export class JKInvocacaoSheet extends ActorSheet {
+export class JKInvocacaoSheet extends foundry.appv1.sheets.ActorSheet {
   async _onDropItem(event, data) {
+    if (!podeEditarFicha(this)) return;
     const criado = await importarItemSoltoNoActor(this.actor, data);
-    if (criado) {
-      this.render(false);
-      return criado;
-    }
+    if (criado || !podeEditarFicha(this)) return criado;
     return super._onDropItem(event, data);
   }
 
@@ -48,8 +51,8 @@ export class JKInvocacaoSheet extends ActorSheet {
     return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ["jiujitsu-kaisen", "sheet", "actor", "invocacao-sheet"],
       template: "systems/jiujitsu-kaisen/templates/invocacao-sheet.hbs",
-      width: 780,
-      height: 730,
+      width: 860,
+      height: 710,
       resizable: true,
       tabs: [
         {
@@ -64,6 +67,13 @@ export class JKInvocacaoSheet extends ActorSheet {
   getData() {
     const context = super.getData();
     context.system = this.actor.system;
+    const montagem = context.system.montagem ?? {};
+    const grauEscolhido = context.system.grau;
+    const grau = Object.hasOwn(GRAUS_INVOCACAO, grauEscolhido) ? GRAUS_INVOCACAO[grauEscolhido] : null;
+    context.referenciaGrau = grau;
+    context.tiposInvocacao = TIPOS_INVOCACAO;
+    context.basesInvocacao = calcularBasesInvocacao(context.system);
+    context.custoInvocacao = grau ? Math.max(0, grau.custo + (Number(montagem.ajusteCustoPE) || 0)) : null;
 
     context.atributosInvocacao = Object.entries(this.actor.system.atributos ?? {}).map(([key, atributo]) => {
       const valor = Number(atributo?.valor ?? 10);
@@ -96,7 +106,8 @@ export class JKInvocacaoSheet extends ActorSheet {
         atributoLabel,
         modificador,
         outros,
-        total: modificador + outros
+        total: modificador + outros,
+        podeTreinar: key !== "integridade"
       };
     });
 
@@ -120,8 +131,8 @@ export class JKInvocacaoSheet extends ActorSheet {
         outros,
         customizavel: Boolean(customizavel),
         customNome: String(pericia?.customNome ?? ""),
-        // Invocações usam somente modificador do atributo + Outros.
-        bonus: modificador + outros
+        treinada: Boolean(montagem.periciasTreinadas?.[key]),
+        bonus: modificador + outros + calcularBonusPericiaInvocacao(montagem, montagem.periciasTreinadas?.[key])
       };
     }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
@@ -131,24 +142,48 @@ export class JKInvocacaoSheet extends ActorSheet {
       .map(item => ({
         id: item.id,
         nome: item.name,
-        dano: obterDanoPrincipal(item),
-        critico: obterCritico(item)
+        dano: obterDanos(item),
+        critico: obterCritico(item),
+        alcance: ALCANCES.find(opcao => opcao.value === item.system?.arma?.alcance)?.label ?? item.system?.arma?.alcance ?? ""
       }));
 
-    context.invocacaoAcoes = [...(this.actor.items ?? [])]
+    const acoes = Array.from(this.actor.items ?? [])
       .filter(item => item.type === "acao")
-      .sort((a,b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
-      .map(item => ({ id: item.id, nome: item.name, tipo: item.system?.acao?.tipo ?? "", execucao: item.system?.acao?.execucao ?? "", descricao: item.system?.descricao ?? "" }));
+      .sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
+      .map(item => {
+        const { categoria, tipo, execucao, custo, alcance } = item.system?.acao ?? {};
+        return { id: item.id, nome: item.name, categoria, tipo, execucao, custo, alcance };
+      });
+    const ehCaracteristica = entrada => entrada.categoria === "caracteristica" || entrada.tipo === "caracteristica";
+    context.caracteristicasInvocacao = acoes.filter(ehCaracteristica);
+    const ativas = acoes.filter(entrada => !ehCaracteristica(entrada));
+    context.gruposAcoesInvocacao = [
+      { chave: "complexa", nome: "Ações complexas" },
+      { chave: "simples", nome: "Ações simples" },
+      { chave: "reacao", nome: "Reações" }
+    ].map(grupo => ({
+      ...grupo,
+      entradas: ativas.filter(entrada => entrada.tipo === grupo.chave)
+    })).filter(grupo => grupo.entradas.length);
+    const outras = ativas.filter(entrada => !["complexa", "simples", "reacao"].includes(entrada.tipo));
+    if (outras.length) context.gruposAcoesInvocacao.push({ nome: "Outras ações", entradas: outras });
 
     context.invocacaoHabilidadesItems = [...(this.actor.items ?? [])]
       .filter(item => item.type === "habilidade")
       .sort((a,b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
       .map(item => ({ id: item.id, nome: item.name, execucao: item.system?.habilidade?.execucao ?? "", descricao: item.system?.descricao ?? "" }));
 
-    context.invocacaoHabilidades = normalizarColecao(this.actor.system.habilidadesLista)
+    const chavesConvertidas = obterChavesConvertidas(this.actor.items);
+    context.invocacaoHabilidades = normalizarColecao(filtrarRegistrosLegados(
+      this.actor.system.habilidadesLista, "habilidadesLista", chavesConvertidas
+    ))
       .sort((a, b) => Number(a.ordem ?? 0) - Number(b.ordem ?? 0));
-    context.invocacaoTemHabilidades = context.invocacaoHabilidadesItems.length > 0 || context.invocacaoHabilidades.length > 0;
+    context.mostrarHabilidades = context.editable
+      || context.invocacaoHabilidadesItems.length > 0 || context.invocacaoHabilidades.length > 0;
 
+    context.invocacaoAcoesLegadas = prepararAcoesLegadas(filtrarRegistrosLegados(
+      this.actor.system.acoesLista, "acoesLista", chavesConvertidas
+    ));
     context.opcoesAtributosInvocacao = ATRIBUTOS;
     return context;
   }
@@ -164,14 +199,26 @@ export class JKInvocacaoSheet extends ActorSheet {
   }
 }
 
-function obterDanoPrincipal(item) {
+function prepararAcoesLegadas(acoesLista) {
+  return normalizarColecao(acoesLista).map((registro, indice) => {
+    const { nome, tipo, execucao, descricao } = registro ?? {};
+    return {
+      nome: typeof nome === "string" && nome.trim() ? nome.trim() : `Registro ${indice + 1}`,
+      tipo: typeof tipo === "string" ? tipo : "",
+      execucao: typeof execucao === "string" ? execucao : "",
+      descricao: typeof descricao === "string" ? descricao : "",
+      dados: JSON.stringify(registro, null, 2)
+    };
+  });
+}
+
+function obterDanos(item) {
   const danos = item.system?.arma?.danos;
   if (danos && typeof danos === "object") {
-    const primeiraFormula = Object.values(danos)
+    const formulas = Object.values(danos)
       .map(dano => String(dano?.formula ?? "").trim())
-      .find(Boolean);
-
-    if (primeiraFormula) return primeiraFormula;
+      .filter(Boolean);
+    if (formulas.length) return formulas.join(" + ");
   }
 
   return String(item.system?.arma?.dano?.formula ?? "").trim() || "—";

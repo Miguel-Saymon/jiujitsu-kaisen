@@ -1,3 +1,5 @@
+import { podeEditarFicha, registrarEdicao } from "../helpers/permissoes.js";
+import { formatarDescricaoDeItemChat } from "../helpers/formatters.js";
 export function registerTecnicasListener(sheet, html) {
   const actor = sheet.actor;
 
@@ -12,7 +14,7 @@ export function registerTecnicasListener(sheet, html) {
     await actor.update({ [path]: colecao });
   };
 
-  html.find(".jk-tecnicas-atributo-select").on("change", async event => {
+  registrarEdicao(sheet, html, ".jk-tecnicas-atributo-select", "change", async event => {
     event.preventDefault();
     preservarTecnicas();
 
@@ -34,7 +36,7 @@ export function registerTecnicasListener(sheet, html) {
     });
   });
 
-  html.find(".jk-tecnicas-cd-outros").on("change", async event => {
+  registrarEdicao(sheet, html, ".jk-tecnicas-cd-outros", "change", async event => {
     event.preventDefault();
     event.stopImmediatePropagation();
     preservarTecnicas();
@@ -48,7 +50,7 @@ export function registerTecnicasListener(sheet, html) {
     await actor.update({ [path]: Number(event.currentTarget.value) || 0 });
   });
 
-  html.find('[name="system.tecnicas.especiais.expansao.tipo"]').on("change", async event => {
+  registrarEdicao(sheet, html, '[name="system.tecnicas.especiais.expansao.tipo"]', "change", async event => {
     event.preventDefault();
     event.stopImmediatePropagation();
     preservarTecnicas();
@@ -61,14 +63,14 @@ export function registerTecnicasListener(sheet, html) {
     });
   });
 
-  html.find(".jk-create-aptidao-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-create-aptidao-item", "click", async event => {
     event.preventDefault();
     preservarTecnicas();
     const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Nova Aptidão", type: "habilidade", system: { habilidade: { categoria: "aptidao" } } }]);
     item?.sheet?.render(true);
   });
 
-  html.find(".jk-create-feitico-item").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-create-feitico-item", "click", async event => {
     event.preventDefault();
     preservarTecnicas();
     const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Novo Feitiço", type: "feitico" }]);
@@ -76,10 +78,10 @@ export function registerTecnicasListener(sheet, html) {
   });
 
   html.find(".jk-edit-tecnica-item").on("click", event => { event.preventDefault(); event.stopPropagation(); actor.items.get(String(event.currentTarget.dataset.itemId ?? ""))?.sheet?.render(true); });
-  html.find(".jk-remove-tecnica-item").on("click", async event => { event.preventDefault(); event.stopPropagation(); const id=String(event.currentTarget.dataset.itemId ?? ""); if(id){ preservarTecnicas(); await actor.deleteEmbeddedDocuments("Item", [id]); } });
+  registrarEdicao(sheet, html, ".jk-remove-tecnica-item", "click", async event => { event.preventDefault(); event.stopPropagation(); const id=String(event.currentTarget.dataset.itemId ?? ""); if(id){ preservarTecnicas(); await actor.deleteEmbeddedDocuments("Item", [id]); } });
   html.find(".jk-chat-tecnica-item").on("click", async event => { event.preventDefault(); event.stopPropagation(); const item=actor.items.get(String(event.currentTarget.dataset.itemId ?? "")); if(item) await enviarItemTecnicaParaChat(actor,item); });
 
-  html.find(".jk-add-aptidao").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-add-aptidao", "click", async event => {
     event.preventDefault();
     const lista = foundry.utils.deepClone(actor.system.tecnicas?.aptidoesLista ?? []);
     lista.push({
@@ -93,7 +95,7 @@ export function registerTecnicasListener(sheet, html) {
     await atualizarColecao("system.tecnicas.aptidoesLista", lista);
   });
 
-  html.find(".jk-edit-aptidao").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-edit-aptidao", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -118,7 +120,7 @@ export function registerTecnicasListener(sheet, html) {
     if (item) await enviarAptidaoParaChat(actor, item);
   });
 
-  html.find(".jk-remove-aptidao").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-remove-aptidao", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -128,7 +130,7 @@ export function registerTecnicasListener(sheet, html) {
     await atualizarColecao("system.tecnicas.aptidoesLista", lista);
   });
 
-  html.find(".jk-add-feitico").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-add-feitico", "click", async event => {
     event.preventDefault();
     const lista = foundry.utils.deepClone(actor.system.tecnicas?.feiticosLista ?? []);
     lista.push({
@@ -144,7 +146,7 @@ export function registerTecnicasListener(sheet, html) {
     await atualizarColecao("system.tecnicas.feiticosLista", lista);
   });
 
-  html.find(".jk-edit-feitico").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-edit-feitico", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -169,7 +171,7 @@ export function registerTecnicasListener(sheet, html) {
     if (item) await enviarFeiticoParaChat(actor, item);
   });
 
-  html.find(".jk-remove-feitico").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-remove-feitico", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -179,6 +181,8 @@ export function registerTecnicasListener(sheet, html) {
     await atualizarColecao("system.tecnicas.feiticosLista", lista);
   });
   let structuredReorderData = null;
+
+  if (!podeEditarFicha(sheet)) return;
 
   html.find(".jk-reorder-structured-handle").on("dragstart", event => {
     const handle = event.currentTarget;
@@ -339,11 +343,11 @@ async function enviarItemTecnicaParaChat(actor, item) {
   let meta = "";
   if (item.type === "habilidade") { const h=item.system?.habilidade ?? {}; meta=[h.tipo, Number(h.nivel)?`Nível ${h.nivel}`:"", h.custo?`Custo: ${h.custo}`:""].filter(Boolean).join(" • "); }
   if (item.type === "feitico") { const f=item.system?.feitico ?? {}; meta=[`Nível ${Number(f.nivel)||0}`, `${Number(f.custoPE)||0} PE`, f.conjuracao].filter(Boolean).join(" • "); }
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({actor}), flavor: item.type === "feitico" ? "Feitiço" : "Aptidão Amaldiçoada", content: `<details class="jk-ability-chat-details" open><summary>${escapeHtml(item.name)}</summary>${meta?`<p><strong>${escapeHtml(meta)}</strong></p>`:""}<div>${escapeHtml(descricao).replace(/\n/g,"<br>")}</div></details>` });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({actor}), flavor: item.type === "feitico" ? "Feitiço" : "Aptidão Amaldiçoada", content: `<details class="jk-ability-chat-details" open><summary>${escapeHtml(item.name)}</summary>${meta?`<p><strong>${escapeHtml(meta)}</strong></p>`:""}<div>${formatarDescricaoDeItemChat(descricao)}</div></details>` });
 }
 
 async function editarAptidao(item) {
-  return Dialog.prompt({
+  return foundry.appv1.api.Dialog.prompt({
     title: "Editar Aptidão Amaldiçoada",
     content: `
       <form class="jk-tecnica-dialog-form">
@@ -389,7 +393,7 @@ async function editarFeitico(item) {
     .map(nivel => `<option value="${nivel}" ${nivel === nivelAtual ? "selected" : ""}>Nível ${nivel}</option>`)
     .join("");
 
-  return Dialog.prompt({
+  return foundry.appv1.api.Dialog.prompt({
     title: "Editar Feitiço",
     content: `
       <form class="jk-tecnica-dialog-form">

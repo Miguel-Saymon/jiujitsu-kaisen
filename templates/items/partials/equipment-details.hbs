@@ -2,33 +2,8 @@
   <section class="jk-item-config-section">
     <header class="jk-item-config-section__header">
       <div>
-        <h3>Configuração</h3>
-        <p>Definições de categoria, uso e proteção do equipamento.</p>
-      </div>
-    </header>
-
-    <div class="jk-item-config-field-grid jk-item-config-field-grid--two">
-      <label class="jk-item-config-field">
-        <span>Tipo</span>
-        <select name="system.equipamento.tipo">
-          {{#each tiposEquipamento}}<option value="{{value}}" {{#if (eq ../system.equipamento.tipo value)}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-
-      <label class="jk-item-config-field">
-        <span>Tipo de Uso</span>
-        <select name="system.equipamento.tipoUso">
-          {{#each tiposUsoEquipamento}}<option value="{{value}}" {{#if (eq ../system.equipamento.tipoUso value)}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-    </div>
-  </section>
-
-  <section class="jk-item-config-section">
-    <header class="jk-item-config-section__header">
-      <div>
         <h3>Defesa</h3>
-        <p>Valores mecânicos aplicados quando o equipamento estiver em uso.</p>
+
       </div>
     </header>
 
@@ -43,5 +18,29 @@
       </label>
     </div>
   </section>
-</div>
 
+  <section class="jk-item-config-section">
+    <header class="jk-item-config-section__header">
+      <div>
+        <h3>Configuração</h3>
+
+      </div>
+    </header>
+
+    <div class="jk-item-config-field-grid jk-item-config-field-grid--two">
+      <label class="jk-item-config-field">
+        <span>Tipo</span>
+        <select name="system.equipamento.tipo">
+          {{#each tiposEquipamento}}<option value="{{value}}" {{#if (jkEq ../system.equipamento.tipo value)}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+
+      <label class="jk-item-config-field">
+        <span>Tipo de Uso</span>
+        <select name="system.equipamento.tipoUso">
+          {{#each tiposUsoEquipamento}}<option value="{{value}}" {{#if (jkEq ../system.equipamento.tipoUso value)}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+  </section>
+</div>

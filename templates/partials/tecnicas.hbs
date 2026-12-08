@@ -8,12 +8,12 @@
             <span>Atributo Principal</span>
             <select class="jk-tecnicas-atributo-select">
               <option value="" {{#unless tecnicasAtributoOverride}}selected{{/unless}}>Padrão da Classe ({{tecnicasAtributoPadraoLabel}})</option>
-              <option value="forca" {{#if (eq tecnicasAtributoOverride "forca")}}selected{{/if}}>Força</option>
-              <option value="destreza" {{#if (eq tecnicasAtributoOverride "destreza")}}selected{{/if}}>Destreza</option>
-              <option value="constituicao" {{#if (eq tecnicasAtributoOverride "constituicao")}}selected{{/if}}>Constituição</option>
-              <option value="inteligencia" {{#if (eq tecnicasAtributoOverride "inteligencia")}}selected{{/if}}>Inteligência</option>
-              <option value="sabedoria" {{#if (eq tecnicasAtributoOverride "sabedoria")}}selected{{/if}}>Sabedoria</option>
-              <option value="presenca" {{#if (eq tecnicasAtributoOverride "presenca")}}selected{{/if}}>Presença</option>
+              <option value="forca" {{#if (jkEq tecnicasAtributoOverride "forca")}}selected{{/if}}>Força</option>
+              <option value="destreza" {{#if (jkEq tecnicasAtributoOverride "destreza")}}selected{{/if}}>Destreza</option>
+              <option value="constituicao" {{#if (jkEq tecnicasAtributoOverride "constituicao")}}selected{{/if}}>Constituição</option>
+              <option value="inteligencia" {{#if (jkEq tecnicasAtributoOverride "inteligencia")}}selected{{/if}}>Inteligência</option>
+              <option value="sabedoria" {{#if (jkEq tecnicasAtributoOverride "sabedoria")}}selected{{/if}}>Sabedoria</option>
+              <option value="presenca" {{#if (jkEq tecnicasAtributoOverride "presenca")}}selected{{/if}}>Presença</option>
             </select>
           </label>
 
@@ -24,7 +24,7 @@
 
           <div class="jk-tecnicas-cd-display">
             <span>CD Técnica</span>
-            <strong>{{tecnicasCdTecnica}}</strong>
+            <strong class="jk-cd-tecnica-total">{{tecnicasCdTecnica}}</strong>
           </div>
 
           <label class="jk-tecnicas-cd-outros-control">
@@ -34,7 +34,7 @@
 
           <div class="jk-tecnicas-cd-display">
             <span>CD Amaldiçoada</span>
-            <strong>{{tecnicasCdAmaldicoada}}</strong>
+            <strong class="jk-cd-amaldicoada-total">{{tecnicasCdAmaldicoada}}</strong>
           </div>
 
           <label class="jk-tecnicas-cd-outros-control">
@@ -45,6 +45,92 @@
       </section>
 
     <div class="jk-tecnicas-workspace">
+      <aside class="jk-tecnicas-lists-column">
+        <section class="jk-card jk-tecnicas-card jk-tecnicas-list-card">
+          <div class="jk-tecnicas-card-header">
+            <h2>Aptidões Amaldiçoadas</h2>
+            <button type="button" class="jk-icon-button jk-create-aptidao-item" title="Adicionar Aptidão"><i class="fas fa-plus"></i></button>
+          </div>
+  
+          <div class="jk-tecnicas-table jk-aptidoes-table">
+            <div class="jk-tecnicas-table-head">
+              <span></span><span>Nome</span><span>Atual</span><span>Máx.</span><span>Custo</span><span>Ações</span>
+            </div>
+            {{#each tecnicasAptidoesItems}}
+              <div class="jk-tecnicas-table-row jk-structured-tecnica-row" data-item-id="{{id}}" data-reorder-type="aptidao">
+                <span class="jk-reorder-handle jk-reorder-structured-handle" draggable="true" data-item-id="{{id}}" data-reorder-type="aptidao" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
+                <span class="jk-tecnica-entry-name">{{nome}}</span>
+                <span>{{atual}}</span><span>{{max}}</span><span>{{custo}}</span>
+                <div class="jk-tecnica-actions"><button type="button" class="jk-row-action jk-edit-tecnica-item" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-row-action jk-chat-tecnica-item" data-item-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-row-action jk-remove-tecnica-item" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div>
+              </div>
+            {{/each}}
+            {{#each tecnicasAptidoes}}
+              <div class="jk-tecnicas-table-row jk-reorder-row" data-id="{{id}}" data-reorder-type="aptidao">
+                <span class="jk-reorder-handle" draggable="true" data-id="{{id}}" data-reorder-type="aptidao" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
+                <span class="jk-tecnica-entry-name">{{nome}}</span>
+                <span>{{atual}}</span>
+                <span>{{max}}</span>
+                <span>{{custo}}</span>
+                <div class="jk-tecnica-actions">
+                  <button type="button" class="jk-row-action jk-edit-aptidao" data-id="{{id}}" title="Editar Aptidão"><i class="fas fa-pencil-alt"></i></button>
+                  <button type="button" class="jk-row-action jk-chat-aptidao" data-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button>
+                  <button type="button" class="jk-row-action jk-remove-aptidao" data-id="{{id}}" title="Remover Aptidão"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+            {{/each}}
+            {{#unless tecnicasTemAptidoes}}<div class="jk-tecnicas-empty">Nenhuma aptidão adicionada.</div>{{/unless}}
+          </div>
+        </section>
+  
+        <section class="jk-card jk-tecnicas-card jk-tecnicas-list-card">
+          <div class="jk-tecnicas-card-header">
+            <h2>Feitiços</h2>
+            <button type="button" class="jk-icon-button jk-create-feitico-item" title="Adicionar Feitiço"><i class="fas fa-plus"></i></button>
+          </div>
+  
+          <div class="jk-feiticos-lista">
+            {{#each tecnicasFeiticosItemsGrupos}}
+              <div class="jk-feitico-grupo">
+                <div class="jk-feitico-nivel"><span>Nível {{nivel}}</span><span class="jk-feitico-pe">{{custoPe}} PE</span></div>
+                <div class="jk-feitico-table-head"><span></span><span>Nome</span><span>Conjuração</span><span>Ações</span></div>
+                {{#each feiticos}}
+                  <div class="jk-feitico-row jk-structured-tecnica-row" data-item-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}"><span class="jk-reorder-handle jk-reorder-structured-handle" draggable="true" data-item-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span><span class="jk-tecnica-entry-name">{{nome}}</span><span class="jk-feitico-conjuracao">{{conjuracao}}</span><div class="jk-tecnica-actions"><button type="button" class="jk-row-action jk-edit-tecnica-item" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-row-action jk-chat-tecnica-item" data-item-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-row-action jk-remove-tecnica-item" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div></div>
+                {{/each}}
+              </div>
+            {{/each}}
+            {{#each tecnicasFeiticosGrupos}}
+              <div class="jk-feitico-grupo">
+                <div class="jk-feitico-nivel">
+                  <span>Nível {{nivel}}</span>
+                  <span class="jk-feitico-pe">{{custoPe}} PE</span>
+                </div>
+                <div class="jk-feitico-table-head">
+                  <span></span><span>Nome</span><span>Conjuração</span><span>Ações</span>
+                </div>
+                {{#each feiticos}}
+                  <div class="jk-feitico-row jk-reorder-row" data-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}">
+                    <span class="jk-reorder-handle" draggable="true" data-id="{{id}}" data-reorder-type="feitico" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
+                    <span class="jk-tecnica-entry-name">{{nome}}</span>
+                    <span class="jk-feitico-conjuracao">{{conjuracao}}</span>
+                    <div class="jk-tecnica-actions">
+                      <button type="button" class="jk-row-action jk-edit-feitico" data-id="{{id}}" title="Editar Feitiço"><i class="fas fa-pencil-alt"></i></button>
+                      <button type="button" class="jk-row-action jk-chat-feitico" data-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button>
+                      <button type="button" class="jk-row-action jk-remove-feitico" data-id="{{id}}" title="Remover Feitiço"><i class="fas fa-times"></i></button>
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+            {{/each}}
+            {{#unless tecnicasTemFeiticos}}<div class="jk-tecnicas-empty">Nenhum feitiço adicionado. Os níveis aparecem conforme os feitiços forem cadastrados.</div>{{/unless}}
+          </div>
+        </section>
+        <section class="jk-card jk-tecnicas-card jk-tecnica-maxima-card">
+          <h2>Técnica Máxima</h2>
+          <label class="jk-tecnicas-field"><span>Nome</span><input name="system.tecnicas.especiais.tecnicaMaxima.nome" type="text" value="{{system.tecnicas.especiais.tecnicaMaxima.nome}}" /></label>
+          <label class="jk-tecnicas-field"><span>Descrição</span><textarea name="system.tecnicas.especiais.tecnicaMaxima.descricao">{{system.tecnicas.especiais.tecnicaMaxima.descricao}}</textarea></label>
+        </section>
+      </aside>
+
       <div class="jk-tecnicas-main-column">
       <section class="jk-card jk-tecnicas-card">
         <h2>Técnica Amaldiçoada</h2>
@@ -71,6 +157,14 @@
 
         <div class="jk-tecnicas-specials-grid">
       <section class="jk-card jk-tecnicas-card">
+        <h2>Domínio Inato</h2>
+        <label class="jk-tecnicas-field">
+          <span>Descrição</span>
+          <textarea name="system.notas.anotacoes" placeholder="Manifestação, características e observações">{{system.notas.anotacoes}}</textarea>
+        </label>
+      </section>
+
+      <section class="jk-card jk-tecnicas-card">
         <h2>Expansão de Domínio</h2>
         <div class="jk-tecnicas-expansao-fields">
           <label class="jk-tecnicas-field"><span>Nome</span><input name="system.tecnicas.especiais.expansao.nome" type="text" value="{{system.tecnicas.especiais.expansao.nome}}" /></label>
@@ -79,94 +173,9 @@
         <label class="jk-tecnicas-field"><span>Descrição</span><textarea name="system.tecnicas.especiais.expansao.descricao">{{system.tecnicas.especiais.expansao.descricao}}</textarea></label>
       </section>
 
-      <section class="jk-card jk-tecnicas-card jk-tecnica-maxima-card">
-        <h2>Técnica Máxima</h2>
-        <label class="jk-tecnicas-field"><span>Nome</span><input name="system.tecnicas.especiais.tecnicaMaxima.nome" type="text" value="{{system.tecnicas.especiais.tecnicaMaxima.nome}}" /></label>
-        <label class="jk-tecnicas-field"><span>Descrição</span><textarea name="system.tecnicas.especiais.tecnicaMaxima.descricao">{{system.tecnicas.especiais.tecnicaMaxima.descricao}}</textarea></label>
-      </section>
+
         </div>
       </div>
-
-    <aside class="jk-tecnicas-lists-column">
-      <section class="jk-card jk-tecnicas-card jk-tecnicas-list-card">
-        <div class="jk-tecnicas-card-header">
-          <h2>Aptidões Amaldiçoadas</h2>
-          <button type="button" class="jk-icon-button jk-create-aptidao-item" title="Adicionar Aptidão"><i class="fas fa-plus"></i></button>
-        </div>
-
-        <div class="jk-tecnicas-table jk-aptidoes-table">
-          <div class="jk-tecnicas-table-head">
-            <span></span><span>Nome</span><span>Atual</span><span>Máx.</span><span>Custo</span><span>Ações</span>
-          </div>
-          {{#each tecnicasAptidoesItems}}
-            <div class="jk-tecnicas-table-row jk-structured-tecnica-row" data-item-id="{{id}}" data-reorder-type="aptidao">
-              <span class="jk-reorder-handle jk-reorder-structured-handle" draggable="true" data-item-id="{{id}}" data-reorder-type="aptidao" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
-              <span class="jk-tecnica-entry-name">{{nome}}</span>
-              <span>{{atual}}</span><span>{{max}}</span><span>{{custo}}</span>
-              <div class="jk-tecnica-actions"><button type="button" class="jk-row-action jk-edit-tecnica-item" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-row-action jk-chat-tecnica-item" data-item-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-row-action jk-remove-tecnica-item" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div>
-            </div>
-          {{/each}}
-          {{#each tecnicasAptidoes}}
-            <div class="jk-tecnicas-table-row jk-reorder-row" data-id="{{id}}" data-reorder-type="aptidao">
-              <span class="jk-reorder-handle" draggable="true" data-id="{{id}}" data-reorder-type="aptidao" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
-              <span class="jk-tecnica-entry-name">{{nome}}</span>
-              <span>{{atual}}</span>
-              <span>{{max}}</span>
-              <span>{{custo}}</span>
-              <div class="jk-tecnica-actions">
-                <button type="button" class="jk-row-action jk-edit-aptidao" data-id="{{id}}" title="Editar Aptidão"><i class="fas fa-pencil-alt"></i></button>
-                <button type="button" class="jk-row-action jk-chat-aptidao" data-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button>
-                <button type="button" class="jk-row-action jk-remove-aptidao" data-id="{{id}}" title="Remover Aptidão"><i class="fas fa-times"></i></button>
-              </div>
-            </div>
-          {{/each}}
-          {{#unless tecnicasTemAptidoes}}<div class="jk-tecnicas-empty">Nenhuma aptidão adicionada.</div>{{/unless}}
-        </div>
-      </section>
-
-      <section class="jk-card jk-tecnicas-card jk-tecnicas-list-card">
-        <div class="jk-tecnicas-card-header">
-          <h2>Feitiços</h2>
-          <button type="button" class="jk-icon-button jk-create-feitico-item" title="Adicionar Feitiço"><i class="fas fa-plus"></i></button>
-        </div>
-
-        <div class="jk-feiticos-lista">
-          {{#each tecnicasFeiticosItemsGrupos}}
-            <div class="jk-feitico-grupo">
-              <div class="jk-feitico-nivel"><span>Nível {{nivel}}</span><span class="jk-feitico-pe">{{custoPe}} PE</span></div>
-              <div class="jk-feitico-table-head"><span></span><span>Nome</span><span>Conjuração</span><span>Ações</span></div>
-              {{#each feiticos}}
-                <div class="jk-feitico-row jk-structured-tecnica-row" data-item-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}"><span class="jk-reorder-handle jk-reorder-structured-handle" draggable="true" data-item-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span><span class="jk-tecnica-entry-name">{{nome}}</span><span class="jk-feitico-conjuracao">{{conjuracao}}</span><div class="jk-tecnica-actions"><button type="button" class="jk-row-action jk-edit-tecnica-item" data-item-id="{{id}}" title="Editar"><i class="fas fa-pencil-alt"></i></button><button type="button" class="jk-row-action jk-chat-tecnica-item" data-item-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button><button type="button" class="jk-row-action jk-remove-tecnica-item" data-item-id="{{id}}" title="Remover"><i class="fas fa-times"></i></button></div></div>
-              {{/each}}
-            </div>
-          {{/each}}
-          {{#each tecnicasFeiticosGrupos}}
-            <div class="jk-feitico-grupo">
-              <div class="jk-feitico-nivel">
-                <span>Nível {{nivel}}</span>
-                <span class="jk-feitico-pe">{{custoPe}} PE</span>
-              </div>
-              <div class="jk-feitico-table-head">
-                <span></span><span>Nome</span><span>Conjuração</span><span>Ações</span>
-              </div>
-              {{#each feiticos}}
-                <div class="jk-feitico-row jk-reorder-row" data-id="{{id}}" data-reorder-type="feitico" data-nivel="{{nivel}}">
-                  <span class="jk-reorder-handle" draggable="true" data-id="{{id}}" data-reorder-type="feitico" title="Reorganizar"><i class="fas fa-grip-vertical"></i></span>
-                  <span class="jk-tecnica-entry-name">{{nome}}</span>
-                  <span class="jk-feitico-conjuracao">{{conjuracao}}</span>
-                  <div class="jk-tecnica-actions">
-                    <button type="button" class="jk-row-action jk-edit-feitico" data-id="{{id}}" title="Editar Feitiço"><i class="fas fa-pencil-alt"></i></button>
-                    <button type="button" class="jk-row-action jk-chat-feitico" data-id="{{id}}" title="Enviar ao Chat"><i class="fas fa-comment"></i></button>
-                    <button type="button" class="jk-row-action jk-remove-feitico" data-id="{{id}}" title="Remover Feitiço"><i class="fas fa-times"></i></button>
-                  </div>
-                </div>
-              {{/each}}
-            </div>
-          {{/each}}
-          {{#unless tecnicasTemFeiticos}}<div class="jk-tecnicas-empty">Nenhum feitiço adicionado. Os níveis aparecem conforme os feitiços forem cadastrados.</div>{{/unless}}
-        </div>
-      </section>
-    </aside>
 
     </div>
 

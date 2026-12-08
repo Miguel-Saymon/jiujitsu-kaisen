@@ -1,11 +1,10 @@
+import { podeEditarFicha, registrarEdicao } from "../helpers/permissoes.js";
+import { formatarDescricaoDeItemChat } from "../helpers/formatters.js";
+import { calcularBasesInvocacao } from "../calculations/invocacoes.js";
 import { rollWeaponAttack } from "../rolls/attack-rolls.js";
 
 export function registerInvocacaoListener(sheet, html) {
   const actor = sheet.actor;
-
-  migrarAcoesLegadas(actor).then(migrou => {
-    if (migrou) sheet.render(false);
-  });
 
   const preservarAba = () => {
     sheet._jkInvocacaoReturnTab = sheet._tabs?.[0]?.active ?? "principal";
@@ -16,11 +15,36 @@ export function registerInvocacaoListener(sheet, html) {
     await actor.update({ "system.habilidadesLista": lista });
   };
 
-  html.find(".jk-invocacao-add-acao").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-aplicar-bases-invocacao", "click", async event => {
+    event.preventDefault();
+    if (!sheet.isEditable) return;
+    const bases = calcularBasesInvocacao(actor.system);
+    if (!bases) return;
+    const confirmar = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Aplicar bases da invocação" },
+      content: `<p>Usar ${bases.pv} PV máximos e Defesa ${bases.defesa}? Os PV atuais só serão limitados pelo novo máximo.</p>`,
+      rejectClose: false
+    });
+    if (!confirmar || !podeEditarFicha(sheet)) return;
+    const atualizar = calcularBasesInvocacao(actor.system);
+    if (!atualizar || atualizar.pv !== bases.pv || atualizar.defesa !== bases.defesa) {
+      ui.notifications.warn("Os valores mudaram. Confira a referência e tente novamente.");
+      return;
+    }
+    const pvAtual = Number(actor.system.recursos?.pv?.atual) || 0;
+    preservarAba();
+    await actor.update({
+      "system.recursos.pv.max": bases.pv,
+      "system.recursos.pv.atual": Math.min(pvAtual, bases.pv),
+      "system.defesa": bases.defesa
+    });
+  });
+
+  registrarEdicao(sheet, html, ".jk-invocacao-add-acao", "click", async event => {
     event.preventDefault();
 
-    const tipo = await escolherTipoAcao();
-    if (!tipo) return;
+    const tipo = event.currentTarget.dataset.kind;
+    if (!["ataque", "acao", "caracteristica", "habilidade"].includes(tipo)) return;
 
     if (tipo === "ataque") {
       preservarAba();
@@ -35,8 +59,11 @@ export function registerInvocacaoListener(sheet, html) {
     }
 
     preservarAba();
-    if (tipo === "acao") {
-      const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Nova Ação", type: "acao" }]);
+    if (tipo === "acao" || tipo === "caracteristica") {
+      const dados = tipo === "caracteristica"
+        ? { name: "Nova Característica", type: "acao", system: { acao: { categoria: tipo, tipo } } }
+        : { name: "Nova Ação", type: "acao" };
+      const [item] = await actor.createEmbeddedDocuments("Item", [dados]);
       item?.sheet?.render(true);
       return;
     }
@@ -66,7 +93,7 @@ export function registerInvocacaoListener(sheet, html) {
     });
   });
 
-  html.find(".jk-invocacao-remove-ataque").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-invocacao-remove-ataque", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -82,7 +109,7 @@ export function registerInvocacaoListener(sheet, html) {
     actor.items.get(String(event.currentTarget.dataset.itemId ?? ""))?.sheet?.render(true);
   });
 
-  html.find(".jk-invocacao-remove-structured").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-invocacao-remove-structured", "click", async event => {
     event.preventDefault(); event.stopPropagation();
     const id=String(event.currentTarget.dataset.itemId ?? ""); if(id){ preservarAba(); await actor.deleteEmbeddedDocuments("Item", [id]); }
   });
@@ -92,7 +119,7 @@ export function registerInvocacaoListener(sheet, html) {
     const item=actor.items.get(String(event.currentTarget.dataset.itemId ?? "")); if(item) await enviarItemInvocacaoParaChat(actor,item);
   });
 
-  html.find(".jk-invocacao-edit-habilidade, .jk-invocacao-hability-name").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-invocacao-edit-habilidade, .jk-invocacao-hability-name", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -108,7 +135,7 @@ export function registerInvocacaoListener(sheet, html) {
     await atualizarHabilidades(lista);
   });
 
-  html.find(".jk-invocacao-remove-habilidade").on("click", async event => {
+  registrarEdicao(sheet, html, ".jk-invocacao-remove-habilidade", "click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -148,42 +175,14 @@ export function registerInvocacaoListener(sheet, html) {
     await rolarTesteInvocacao(actor, nome, button.dataset.bonus);
   });
 
-  registrarOrdenacaoAtaques(sheet, html);
-  registrarOrdenacaoHabilidades(sheet, html);
-}
-
-async function escolherTipoAcao() {
-  return Dialog.prompt({
-    title: "Nova Ação",
-    content: `
-      <form class="jk-invocacao-action-dialog">
-        <div class="form-group">
-          <label>Tipo de Ação</label>
-          <select name="tipo">
-            <option value="">Selecione...</option>
-            <option value="ataque">Ataque</option>
-            <option value="acao">Ação</option>
-            <option value="habilidade">Habilidade</option>
-          </select>
-        </div>
-      </form>
-    `,
-    label: "Continuar",
-    callback: dialogHtml => {
-      const tipo = String(dialogHtml.find('[name="tipo"]').val() ?? "");
-      if (!["ataque", "acao", "habilidade"].includes(tipo)) {
-        ui.notifications.warn("Escolha Ataque, Ação ou Habilidade.");
-        return false;
-      }
-
-      return tipo;
-    },
-    rejectClose: false
-  });
+  if (podeEditarFicha(sheet)) {
+    registrarOrdenacaoAtaques(sheet, html);
+    registrarOrdenacaoHabilidades(sheet, html);
+  }
 }
 
 async function editarHabilidade(item) {
-  return Dialog.prompt({
+  return foundry.appv1.api.Dialog.prompt({
     title: item?.id ? "Editar Habilidade" : "Nova Habilidade",
     content: `
       <form class="jk-invocacao-action-dialog">
@@ -259,9 +258,8 @@ function registrarOrdenacaoAtaques(sheet, html) {
       }));
 
     if (updates.length) {
-      await sheet.actor.updateEmbeddedDocuments("Item", updates);
       sheet._jkInvocacaoReturnTab = "principal";
-      sheet.render(false);
+      await sheet.actor.updateEmbeddedDocuments("Item", updates);
     }
   });
 }
@@ -318,54 +316,9 @@ function registrarOrdenacaoHabilidades(sheet, html) {
       })
       .filter(Boolean);
 
-    sheet._jkInvocacaoReturnTab = "principal";
+    sheet._jkInvocacaoReturnTab = "caracteristicas";
     await sheet.actor.update({ "system.habilidadesLista": reordenada });
   });
-}
-
-async function migrarAcoesLegadas(actor) {
-  const legadas = normalizarColecao(actor.system.acoesLista);
-  if (!legadas.length) return false;
-
-  const ataques = legadas.filter(item => item?.tipo === "ataque");
-  const habilidadesLegadas = legadas.filter(item => item?.tipo === "habilidade");
-  const updates = {};
-
-  if (ataques.length) {
-    const documentos = ataques.map(item => ({
-      name: String(item?.nome ?? "").trim() || "Ataque",
-      type: "arma",
-      system: {
-        descricao: String(item?.descricao ?? "")
-      }
-    }));
-
-    await actor.createEmbeddedDocuments("Item", documentos);
-  }
-
-  if (habilidadesLegadas.length) {
-    const atuais = normalizarColecao(actor.system.habilidadesLista);
-    const idsExistentes = new Set(atuais.map(item => item.id));
-
-    for (const item of habilidadesLegadas) {
-      const id = item.id || foundry.utils.randomID();
-      if (idsExistentes.has(id)) continue;
-
-      atuais.push({
-        id,
-        ordem: (atuais.length + 1) * 1000,
-        nome: String(item?.nome ?? "").trim() || "Habilidade",
-        execucao: String(item?.execucao ?? ""),
-        descricao: String(item?.descricao ?? "")
-      });
-    }
-
-    updates["system.habilidadesLista"] = atuais;
-  }
-
-  updates["system.acoesLista"] = [];
-  await actor.update(updates);
-  return true;
 }
 
 function normalizarColecao(valor) {
@@ -387,7 +340,7 @@ function escapeHtml(value) {
 async function enviarItemInvocacaoParaChat(actor, item) {
   const descricao=String(item.system?.descricao ?? "").trim() || "Sem descrição.";
   const execucao=item.type === "acao" ? String(item.system?.acao?.execucao ?? item.system?.acao?.tipo ?? "") : String(item.system?.habilidade?.execucao ?? "");
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({actor}), flavor: item.type === "acao" ? "Ação da Invocação" : "Habilidade da Invocação", content: `<details class="jk-ability-chat-details" open><summary>${escapeHtml(item.name)}</summary>${execucao?`<div class="jk-invocacao-chat-execucao"><strong>Execução:</strong> ${escapeHtml(execucao)}</div>`:""}<div>${escapeHtml(descricao).replace(/\n/g,"<br>")}</div></details>` });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({actor}), flavor: item.type === "acao" ? "Ação da Invocação" : "Habilidade da Invocação", content: `<details class="jk-ability-chat-details" open><summary>${escapeHtml(item.name)}</summary>${execucao?`<div class="jk-invocacao-chat-execucao"><strong>Execução:</strong> ${escapeHtml(execucao)}</div>`:""}<div>${formatarDescricaoDeItemChat(descricao)}</div></details>` });
 }
 
 async function enviarHabilidadeInvocacaoParaChat(actor, habilidade) {

@@ -1,66 +1,65 @@
-<form class="{{cssClass}} jk-item-form jk-item-form--{{item.type}}" autocomplete="off">
+<form class="{{cssClass}} jk-item-form jk-item-form--{{itemType}}" autocomplete="off">
   <header class="sheet-header jk-item-header">
-    <img class="jk-item-img profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <img class="jk-item-img profile-img" src="{{item.img}}" data-edit="img" title="Alterar imagem de {{item.name}}" alt="" />
 
     <div class="header-fields">
       <div class="jk-item-title-row">
-        <h1 class="charname">
-          <input name="name" type="text" value="{{item.name}}" placeholder="Nome do item" />
-        </h1>
         <span class="jk-item-type-label">{{itemTypeLabel}}</span>
+        <h1 class="charname">
+          <input name="name" type="text" value="{{item.name}}" placeholder="Nome do item" aria-label="Nome do item" />
+        </h1>
       </div>
 
-      <div class="form-group jk-item-source-row">
-        <label>Fonte</label>
+      <label class="jk-item-source-row">
+        <span>Fonte</span>
         <input type="text" name="system.fonte" value="{{system.fonte}}" placeholder="Ex.: Livro do Jogador, p. 347" />
-      </div>
+      </label>
     </div>
   </header>
 
-  <nav class="sheet-tabs item-tabs tabs" data-group="primary">
-    <a class="item" data-tab="descricao">Descrição</a>
-
-    {{#if showDetalhes}}
-      <a class="item" data-tab="detalhes">Detalhes</a>
-    {{/if}}
-
-    {{#if showAprimoramentos}}
+  {{#if showAprimoramentos}}
+    <nav class="sheet-tabs item-tabs tabs" data-group="primary">
+      <a class="item" data-tab="descricao">Ficha</a>
       <a class="item" data-tab="aprimoramentos">Aprimoramentos</a>
-    {{/if}}
-  </nav>
+    </nav>
+  {{/if}}
 
   <section class="sheet-body item-body">
-    <div class="tab" data-group="primary" data-tab="descricao">
-      {{> "systems/jiujitsu-kaisen/templates/items/partials/description.hbs"}}
-    </div>
+    <div class="tab {{#unless showAprimoramentos}}active{{/unless}}" data-group="primary" data-tab="descricao">
+      {{#unless isStructured}}
+        {{> "systems/jiujitsu-kaisen/templates/items/partials/inventory-stats.hbs"}}
+      {{/unless}}
+      <div class="jk-item-workspace {{#if isStructured}}jk-item-workspace--structured{{/if}}">
+        {{#if showDetalhes}}
+          <div class="jk-item-mechanics">
+            {{#if isArma}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/weapon-details.hbs"}}
+            {{/if}}
 
-    {{#if showDetalhes}}
-      <div class="tab" data-group="primary" data-tab="detalhes">
-        {{#if isArma}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/weapon-details.hbs"}}
-        {{/if}}
+            {{#if isConsumivel}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/consumable-details.hbs"}}
+            {{/if}}
 
-        {{#if isConsumivel}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/consumable-details.hbs"}}
-        {{/if}}
+            {{#if isEquipamento}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/equipment-details.hbs"}}
+            {{/if}}
 
-        {{#if isEquipamento}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/equipment-details.hbs"}}
-        {{/if}}
+            {{#if isHabilidade}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/ability-details.hbs"}}
+            {{/if}}
 
-        {{#if isHabilidade}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/ability-details.hbs"}}
-        {{/if}}
+            {{#if isFeitico}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/spell-details.hbs"}}
+            {{/if}}
 
-        {{#if isFeitico}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/spell-details.hbs"}}
+            {{#if isAcao}}
+              {{> "systems/jiujitsu-kaisen/templates/items/partials/action-details.hbs"}}
+            {{/if}}
+          </div>
         {{/if}}
-
-        {{#if isAcao}}
-          {{> "systems/jiujitsu-kaisen/templates/items/partials/action-details.hbs"}}
-        {{/if}}
+        {{> "systems/jiujitsu-kaisen/templates/items/partials/description.hbs"}}
       </div>
-    {{/if}}
+    </div>
 
     {{#if showAprimoramentos}}
       <div class="tab" data-group="primary" data-tab="aprimoramentos">

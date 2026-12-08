@@ -1,0 +1,33 @@
+<section class="jk-item-inventory-stats" aria-label="Dados de inventário">
+  <div class="jk-item-stock">
+    <label>Quantidade
+      <input type="number" name="system.quantidade" value="{{system.quantidade}}" />
+    </label>
+    <label>Espaços
+      <input type="number" min="0" step="0.1" name="system.espacos" value="{{system.espacos}}" />
+    </label>
+    <label>Preço
+      <input type="number" name="system.preco" value="{{system.preco}}" />
+    </label>
+    {{#if isTesouro}}
+      <label class="jk-item-container-field">
+        <input type="checkbox" name="system.tesouro.recipiente" {{checked system.tesouro.recipiente}} />
+        Recipiente
+      </label>
+    {{/if}}
+  </div>
+  <details class="jk-item-durability">
+    <summary>Durabilidade</summary>
+    <div class="jk-item-stock">
+      <label>PV atual
+        <input type="number" name="system.pv.atual" value="{{system.pv.atual}}" />
+      </label>
+      <label>PV máximo
+        <input type="number" name="system.pv.max" value="{{system.pv.max}}" />
+      </label>
+      <label>RD
+        <input type="number" name="system.rd" value="{{system.rd}}" />
+      </label>
+    </div>
+  </details>
+</section>

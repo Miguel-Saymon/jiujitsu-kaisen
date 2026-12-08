@@ -2,9 +2,8 @@ import { obterNivel, obterBonusTreino, obterBonusMaestria } from "../helpers/pro
 import { ATRIBUTOS } from "../constants/atributos.js";
 import { calcularBonusTreinamentos } from "../trainings/training-calculations.js";
 
-export function calcularCombate(system, { penalidadeDefesa = 0 } = {}) {
+export function calcularCombate(system, { penalidadeDefesa = 0, bonusTreinos = calcularBonusTreinamentos(system) } = {}) {
   const nivel = obterNivel(system);
-  const bonusTreinos = calcularBonusTreinamentos(system);
 
   const atributoDefesa =
     system.combate?.defesa?.atributo ?? ATRIBUTOS.DESTREZA;
@@ -89,28 +88,18 @@ function calcularTestesResistencia(system, nivel, bonusTreinamentos = {}) {
     const modificadorAtributo =
       Number(system.atributos?.[atributo]?.mod) || 0;
 
-const bonusTreino =
-  teste.treino ? obterBonusTreino(system) : 0;
+    // A maestria já inclui o bônus integral de treinamento.
+    const bonusTreino = teste.treino && !teste.maestria ? obterBonusTreino(system) : 0;
+    const bonusMaestria = teste.maestria ? obterBonusMaestria(system) : 0;
+    const outros = Number(teste.outros) || 0;
+    const bonusTreinamento = Number(bonusTreinamentos?.[key]) || 0;
 
-const bonusMaestria =
-  teste.maestria ? obterBonusMaestria(system) : 0;
-
-const outros = Number(teste.outros) || 0;
-const bonusTreinamento = Number(bonusTreinamentos?.[key]) || 0;
-
-teste.atributo = modificadorAtributo;
-teste.nivel = metadeNivel;
-teste.bonusTreino = bonusTreino;
-teste.bonusMaestria = bonusMaestria;
-teste.bonusTreinamento = bonusTreinamento;
-
-teste.total =
-  modificadorAtributo +
-  metadeNivel +
-  bonusTreino +
-  bonusMaestria +
-  outros +
-  bonusTreinamento;
+    teste.atributo = modificadorAtributo;
+    teste.nivel = metadeNivel;
+    teste.bonusTreino = bonusTreino;
+    teste.bonusMaestria = bonusMaestria;
+    teste.bonusTreinamento = bonusTreinamento;
+    teste.total = modificadorAtributo + metadeNivel + bonusTreino + bonusMaestria + outros + bonusTreinamento;
   }
 }
 

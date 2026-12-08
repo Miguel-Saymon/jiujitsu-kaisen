@@ -1,3 +1,4 @@
+import { aguardarEdicoesDeAtributo } from "../listeners/attribute-listener.js";
 import { buildD20Formula, getNumericBonus } from "./roll-utils.js";
 import { executeRoll } from "./roll-service.js";
 
@@ -10,6 +11,7 @@ export function registerInitiativeRolls(sheet, html) {
 }
 
 async function rollInitiative(actor) {
+  if (await aguardarEdicoesDeAtributo(actor) === false) return;
   const initiative = actor.system.combate?.iniciativa;
   if (!initiative) return;
 
@@ -20,6 +22,7 @@ async function rollInitiative(actor) {
     actor,
     title: "Iniciativa",
     flavor: "Iniciativa",
-    formula
+    formula,
+    highlightNaturalD20: true
   });
 }

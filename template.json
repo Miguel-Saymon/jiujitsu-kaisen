@@ -557,6 +557,37 @@
     },
     "invocacao": {
       "grau": "",
+      "montagem": {
+        "tipo": "",
+        "intermediario": "",
+        "ajusteCustoPE": 0,
+        "nivelUsuario": null,
+        "nivelControlador": null,
+        "bonusTreinamentoUsuario": null,
+        "ataqueTreinado": "",
+        "resistenciaTreinada": "",
+        "periciasTreinadas": {
+          "atletismo": false,
+          "acrobacia": false,
+          "furtividade": false,
+          "prestidigitacao": false,
+          "feiticaria": false,
+          "historia": false,
+          "investigacao": false,
+          "tecnologia": false,
+          "teologia": false,
+          "direcao": false,
+          "intuicao": false,
+          "medicina": false,
+          "ocultismo": false,
+          "percepcao": false,
+          "sobrevivencia": false,
+          "enganacao": false,
+          "intimidacao": false,
+          "performance": false,
+          "persuasao": false
+        }
+      },
       "recursos": {
         "pv": {
           "atual": 0,
@@ -770,6 +801,9 @@
           "margem": 20,
           "multiplicador": 2
         },
+        "grupo": "",
+        "propriedadesTabela": "",
+        "danoAlternativo": "",
         "alcance": null,
         "aprimoramentos": {
           "encantos": {
